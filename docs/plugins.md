@@ -63,6 +63,21 @@ partial state.
 - **Unregistered screens.** If a plugin is unregistered while its screen is on the back stack, the
   host shows an empty state instead of crashing.
 
+## Built-in: files download & share (`files`)
+
+`FileSharePlugin` (`app/src/main/java/com/m57/hermescontrol/plugin/files/`) adds a **Files share**
+drawer entry that lists the gateway's managed files. Each row has two actions:
+
+- **Save** — MediaStore `Downloads/Hermes` on API 29+, a SAF create-document picker on API 26-28.
+- **Share** — `ACTION_SEND` over a `FileProvider` cache URI.
+
+Bytes are streamed by `GatewayFileClient.fetch` into `cacheDir/shared_files/` and handed to
+`MediaExportHelper`, so no whole-file `ByteArray` is ever allocated. That differs from the built-in
+Files screen, which opens files through the base64 `GET /api/files/read` response.
+
+The screen is subject to the same profile lock as any other plugin screen, and the plugin is
+registered for both debug and release builds by `BuiltInPlugins`.
+
 ## Design
 
 ```
