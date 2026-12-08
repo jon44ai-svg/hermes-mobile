@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -76,6 +77,9 @@ import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsCronInboxSource
 import com.m57.hermescontrol.data.ws.isInboxMethodUnsupported
+import com.m57.hermescontrol.plugin.PluginRegistry
+import com.m57.hermescontrol.plugin.PluginScreenHost
+import com.m57.hermescontrol.plugin.PluginScreenKey
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.profilelock.ProfileLockEnforcer
 import com.m57.hermescontrol.shortcuts.LauncherShortcutNavigationEffect
@@ -160,6 +164,11 @@ private fun appEntryProvider(
         addEntryProvider(clazz = screen.key::class) {
             screen.content(sessionId, openDrawer)
         }
+    }
+
+    // In-app plugin screens. One key type serves all plugins; see plugin/PluginRegistry.kt.
+    entry<PluginScreenKey> { key ->
+        PluginScreenHost(key = key, openDrawer = openDrawer)
     }
 
     // ── Settings drill-down sub-pages ───────────────────────────────────
@@ -567,49 +576,49 @@ private fun NavigationDrawerBody(
                 it.drawerSection == section && hasToken && (!lockState.locked || ProfileLock.allows(it.key))
             }
         if (entries.isEmpty()) continue
-        Text(
-            text = stringResource(section.titleRes).uppercase(),
-            modifier =
-                Modifier.padding(
-                    start = 16.dp,
-                    top = 8.dp,
-                    bottom = 4.dp,
-                    end = 16.dp,
-                ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-        )
-        entries
-            .forEach { entry ->
-                NavigationDrawerItem(
-                    icon = { Icon(entry.icon, contentDescription = null) },
-                    label = { Text(stringResource(entry.labelRes)) },
-                    badge =
-                        if (entry.key == CronJobsScreen && cronInboxUnread > 0) {
-                            {
-                                Badge(modifier = Modifier.testTag("nav_drawer_cron_inbox_badge")) {
-                                    Text(if (cronInboxUnread > 99) "99+" else cronInboxUnread.toString())
-                                }
+        DrawerSectionHeader(stringResource(section.titleRes))
+        entries.forEach { entry ->
+            DrawerItem(
+                icon = entry.icon,
+                label = stringResource(entry.labelRes),
+                selected = currentScreen == entry.key,
+                badge =
+                    if (entry.key == CronJobsScreen && cronInboxUnread > 0) {
+                        {
+                            Badge(modifier = Modifier.testTag("nav_drawer_cron_inbox_badge")) {
+                                Text(if (cronInboxUnread > 99) "99+" else cronInboxUnread.toString())
                             }
-                        } else {
-                            null
-                        },
-                    selected = currentScreen == entry.key,
-                    onClick = {
-                        onItemClick()
-                        NavigationController.navigateTo(entry.key)
+                        }
+                    } else {
+                        null
                     },
-                    colors =
-                        NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                )
-            }
+                onClick = {
+                    onItemClick()
+                    NavigationController.navigateTo(entry.key)
+                },
+            )
+        }
+    }
+
+    // In-app plugin screens get their own section after the built-in ones.
+    val plugins by PluginRegistry.plugins.collectAsState()
+    val pluginScreens =
+        plugins
+            .flatMap { it.screens }
+            .filter { hasToken && (!lockState.locked || ProfileLock.allows(it.key)) }
+    if (pluginScreens.isNotEmpty()) {
+        DrawerSectionHeader(stringResource(R.string.nav_drawer_section_plugins))
+        pluginScreens.forEach { entry ->
+            DrawerItem(
+                icon = entry.screen.icon,
+                label = entry.screen.label,
+                selected = currentScreen == entry.key,
+                onClick = {
+                    onItemClick()
+                    NavigationController.navigateTo(entry.key)
+                },
+            )
+        }
     }
 
     if (!BuildConfig.PLAY_DISTRIBUTION) {
@@ -679,4 +688,40 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
                 }
             }
     }
+}
+
+@Composable
+private fun DrawerSectionHeader(title: String) {
+    Text(
+        text = title.uppercase(),
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp, end = 16.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.SemiBold,
+    )
+}
+
+@Composable
+private fun DrawerItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    badge: (@Composable () -> Unit)? = null,
+) {
+    NavigationDrawerItem(
+        icon = { Icon(icon, contentDescription = null) },
+        label = { Text(label) },
+        badge = badge,
+        selected = selected,
+        onClick = onClick,
+        colors =
+            NavigationDrawerItemDefaults.colors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+    )
 }
