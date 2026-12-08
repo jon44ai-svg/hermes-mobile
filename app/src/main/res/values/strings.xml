@@ -103,6 +103,9 @@
     <string name="nav_drawer_section_automate">Automate</string>
     <string name="nav_drawer_section_configure">Configure</string>
     <string name="nav_drawer_section_inspect">Inspect</string>
+    <string name="nav_drawer_section_plugins">App plugins</string>
+    <string name="plugin_screen_missing_title">Plugin unavailable</string>
+    <string name="plugin_screen_missing_subtitle">This screen belongs to a plugin that is no longer installed.</string>
 
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
