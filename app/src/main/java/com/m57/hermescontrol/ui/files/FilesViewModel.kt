@@ -14,6 +14,8 @@ import com.m57.hermescontrol.data.model.ManagedFileDelete
 import com.m57.hermescontrol.data.model.ManagedFileEntry
 import com.m57.hermescontrol.data.model.ManagedFilesListResponse
 import com.m57.hermescontrol.data.remote.ApiClient
+import com.m57.hermescontrol.data.remote.GatewayFileClient
+import com.m57.hermescontrol.data.remote.GatewayFileResult
 import com.m57.hermescontrol.data.remote.HermesApiService
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
@@ -35,6 +37,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 
 data class FilesUiState(
@@ -89,6 +92,9 @@ class FilesViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val getCurrentScope: () -> DataScope? = { runCatching { AuthManager.currentDataScope() }.getOrNull() },
     private val getApiService: () -> HermesApiService = { ApiClient.hermesApi },
+    private val fetchFile: suspend (path: String, cacheDir: File) -> GatewayFileResult = { path, cacheDir ->
+        GatewayFileClient.fetch(path, cacheDir)
+    },
 ) : ViewModel(),
     ToastHost {
     private val _uiState = MutableStateFlow(FilesUiState())
@@ -433,6 +439,28 @@ class FilesViewModel(
                 }
             _uiState.update { it.copy(openingPath = null) }
             onResult(result)
+        }
+    }
+
+    /**
+     * Stream [entry] to [cacheDir] through the authenticated gateway client, off the heap.
+     *
+     * Used by the save/share flows: the base64 [downloadFile] path materializes the whole file in a
+     * single [ByteArray], which is fine for opening a small file but would OOM on a 100 MB one.
+     * [openingPath] marks the row busy for the duration. The callback runs on the main dispatcher.
+     */
+    fun downloadToCache(
+        entry: ManagedFileEntry,
+        cacheDir: File,
+        onResult: (GatewayFileResult) -> Unit,
+    ) {
+        _uiState.update { it.copy(openingPath = entry.path) }
+        viewModelScope.launch {
+            try {
+                onResult(withContext(ioDispatcher) { fetchFile(entry.path, cacheDir) })
+            } finally {
+                _uiState.update { it.copy(openingPath = null) }
+            }
         }
     }
 
