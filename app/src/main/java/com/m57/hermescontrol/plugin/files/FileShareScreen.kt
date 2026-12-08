@@ -78,7 +78,10 @@ private fun cachedFilesDir(context: Context): File = File(context.cacheDir, "sha
 @Composable
 internal fun FileShareScreen(scope: PluginScreenScope) {
     val context = LocalContext.current
-    val viewModel: FilesViewModel = viewModel { FilesViewModel() }
+    // Explicit key: NavDisplay declares no entryDecorators in this app, so `viewModel {}` resolves to
+    // the activity-level store. Without a distinct key this screen would share the built-in Files
+    // screen's instance, and its clearScopeOwnedState() would cancel an upload in progress there.
+    val viewModel: FilesViewModel = viewModel(key = "plugin-files-share") { FilesViewModel() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
