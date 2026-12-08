@@ -1595,6 +1595,22 @@
     <string name="files_dialog_delete_title">Delete?</string>
     <string name="files_dialog_delete_message">Are you sure you want to delete \"%1$s\"? This cannot be undone.</string>
 
+    <!-- Files share plugin -->
+    <string name="plugin_files_screen_title">Files</string>
+    <string name="plugin_files_action_save">Save to device</string>
+    <string name="plugin_files_action_share">Share</string>
+    <string name="plugin_files_share_title">Share file</string>
+    <string name="plugin_files_saved">File saved</string>
+    <string name="plugin_files_save_failed">Could not save the file</string>
+    <string name="plugin_files_share_failed">Could not share the file</string>
+    <string name="plugin_files_error_not_found">File not found on the gateway</string>
+    <string name="plugin_files_error_forbidden">Access to this file is blocked</string>
+    <string name="plugin_files_error_too_large">File is too large to download</string>
+    <string name="plugin_files_error_unauthorized">Sign-in expired. Try again.</string>
+    <string name="plugin_files_error_failed">Download failed</string>
+    <string name="plugin_files_empty_title">No files here</string>
+    <string name="plugin_files_empty_desc">This folder is empty. Upload a file from the Files screen first.</string>
+
     <!-- Channels Screen -->
     <string name="channels_empty_title">No channels configured</string>
     <string name="channels_empty_desc">Add messaging platforms in Hermes to see them here.</string>
