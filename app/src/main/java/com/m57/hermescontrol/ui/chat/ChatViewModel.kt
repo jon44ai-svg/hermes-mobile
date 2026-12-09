@@ -96,9 +96,17 @@ import com.m57.hermescontrol.notification.replyNotificationScopeId
 import com.m57.hermescontrol.plugin.PluginCommandInvocation
 import com.m57.hermescontrol.plugin.PluginCommandResult
 import com.m57.hermescontrol.plugin.PluginRegistry
+import com.m57.hermescontrol.plugin.PluginRewindImpact
+import com.m57.hermescontrol.plugin.PluginRewindOutcome
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.IncomingShare
 import com.m57.hermescontrol.share.describeFailedShares
+import com.m57.hermescontrol.ui.chat.edit.ChatMessageEditDelegate
+import com.m57.hermescontrol.ui.chat.edit.ChatTranscriptEditor
+import com.m57.hermescontrol.ui.chat.edit.EditNotice
+import com.m57.hermescontrol.ui.chat.edit.EditOutcome
+import com.m57.hermescontrol.ui.chat.edit.EditSnapshot
+import com.m57.hermescontrol.ui.chat.edit.RewindTransport
 import com.m57.hermescontrol.ui.chat.fullbleed.TranscriptUiState
 import com.m57.hermescontrol.ui.chat.tool.ToolViewCache
 import com.m57.hermescontrol.ui.common.HermesUpdateController
@@ -2475,6 +2483,8 @@ class ChatViewModel(
             forgetRequest(id)
             return
         }
+        // A rewind answers by id alone: it has no send receipt and no bubble of its own.
+        if (chatEdit.handles(id) && chatEdit.completeRequest(id, result)) return
         val method = idToMethod.remove(id) ?: return
         val request = sessionRequestById.remove(id)
         branchWholeRequests.remove(id)
@@ -2971,6 +2981,7 @@ class ChatViewModel(
         id: String,
         error: Any?,
     ) {
+        if (chatEdit.handles(id) && chatEdit.failRequest(id, error)) return
         if (!ownsTrackedResponseReceipt(id) || hasAcceptedTrackedResponseReceipt(id)) {
             outgoingRequestById.remove(id)
             hardInterruptRequestById.remove(id)
@@ -5529,6 +5540,122 @@ class ChatViewModel(
             )
         }
     }
+
+    // ── Edit a sent message (rewind and resend) ───────────────────────────────
+    /**
+     * The rewind path. It is deliberately not part of [dispatchPrompt]: that path mints a receipt and
+     * a new bubble for an input, while an edit replaces an existing row the gateway already has.
+     */
+    private val chatEdit: ChatMessageEditDelegate by lazy {
+        ChatMessageEditDelegate(
+            transport =
+                object : RewindTransport {
+                    override val sessionAuthority: Boolean get() = wsClient.sessionAuthority
+
+                    override fun canRewind(sessionId: String): Boolean = wsClient.canRewind(sessionId)
+
+                    override fun sendRewind(
+                        sessionId: String,
+                        targetRowId: Long,
+                        onSent: ((String) -> Unit)?,
+                    ): String = wsClient.sendRewind(sessionId, targetRowId, onSent)
+
+                    override fun sendRewindPrompt(
+                        sessionId: String,
+                        text: String,
+                        targetRowId: Long,
+                        emptyCut: Boolean,
+                        onSent: ((String) -> Unit)?,
+                    ): String = wsClient.sendRewindPrompt(sessionId, text, targetRowId, emptyCut, onSent)
+
+                    override fun sendPrompt(
+                        sessionId: String,
+                        text: String,
+                        onSent: ((String) -> Unit)?,
+                    ): String = wsClient.sendMessage(sessionId, text, onSent, queued = false)
+                },
+            transcript =
+                ChatTranscriptEditor(
+                    repo = repo,
+                    ioDispatcher = ioDispatcher,
+                    applyCut = ::applyEditCut,
+                ),
+            snapshot = {
+                EditSnapshot(
+                    sessionId = _uiState.value.currentSessionId,
+                    runtimeSessionId = runtimeSessionId,
+                    messages = _uiState.value.messages,
+                    busy = mainTurnBusy,
+                )
+            },
+            notice = ::editNotice,
+        )
+    }
+
+    /** Whether a bubble may offer Edit: addressable, idle, unlocked, and not already rewriting. */
+    fun canEditMessage(message: ChatMessage): Boolean = !ProfileLock.isLocked && chatEdit.canEdit(message)
+
+    /** What an edit of [message] would remove, counted from the live transcript. */
+    fun rewindImpact(message: ChatMessage): PluginRewindImpact {
+        val messages = _uiState.value.messages
+        val index = messages.indexOfFirst { it.id == message.id }
+        if (index < 0) return PluginRewindImpact(0, 0, 0)
+        val tail = messages.drop(index + 1)
+        return PluginRewindImpact(
+            removedMessages = tail.size,
+            removedTurns = tail.count { it.role == MessageRole.USER },
+            toolCalls = tail.count { it.toolName != null },
+        )
+    }
+
+    /** Rewrites [message] with [text] and re-runs the agent from there. */
+    suspend fun editMessage(
+        message: ChatMessage,
+        text: String,
+    ): PluginRewindOutcome =
+        when (val outcome = chatEdit.edit(message, text)) {
+            EditOutcome.Sent -> {
+                _uiState.update { it.copy(isAgentTyping = true) }
+                PluginRewindOutcome.Sent
+            }
+
+            is EditOutcome.Refused -> PluginRewindOutcome.Refused(outcome.notice)
+            is EditOutcome.Unavailable -> PluginRewindOutcome.Unavailable(outcome.notice)
+        }
+
+    /** Mirrors an applied rewind locally: the anchor takes the new text, the tail is gone. */
+    private fun applyEditCut(
+        anchorId: String,
+        newText: String,
+        droppedIds: List<String>,
+    ) {
+        val dropped = droppedIds.toSet()
+        _uiState.update { state ->
+            state.copy(
+                messages =
+                    state.messages.mapNotNull { message ->
+                        when {
+                            message.id in dropped -> null
+                            message.id == anchorId -> message.copy(content = newText)
+                            else -> message
+                        }
+                    },
+                pendingSends = state.pendingSends.filterNot { it.id in dropped },
+            )
+        }
+    }
+
+    private fun editNotice(reason: EditNotice): String =
+        getApplication<Application>().getString(
+            when (reason) {
+                EditNotice.NotSaved -> R.string.chat_edit_not_saved
+                EditNotice.NoSession -> R.string.chat_edit_no_session
+                EditNotice.BlankText -> R.string.chat_edit_blank
+                EditNotice.Busy -> R.string.chat_edit_busy
+                EditNotice.Unsupported -> R.string.chat_edit_unsupported
+                EditNotice.NoAnswer -> R.string.chat_edit_no_answer
+            },
+        )
 
     /** Record producer order before IO scheduling can invert command and feedback writes. */
     private fun appendLocalTranscriptEvent(
