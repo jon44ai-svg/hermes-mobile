@@ -45,7 +45,7 @@ class RewindCutTest {
 
         val plan = planCut("u1", "again", messages)
 
-        assertEquals(0, plan?.kept?.size?.minus(1))
+        assertEquals(1, plan?.kept?.size ?: -1)
         assertEquals(listOf("t1", "a1"), plan?.dropped?.map { it.id })
     }
 
