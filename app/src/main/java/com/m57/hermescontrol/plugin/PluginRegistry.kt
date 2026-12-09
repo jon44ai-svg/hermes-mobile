@@ -29,11 +29,18 @@ class RegisteredCommand(
     val command: PluginSlashCommand,
 )
 
+/** A plugin chat action with the plugin that owns it. */
+class RegisteredChatAction(
+    val pluginId: String,
+    val action: PluginChatAction,
+)
+
 /** An accepted plugin and the contributions read from it at registration. */
 class RegisteredPlugin(
     val plugin: HermesPlugin,
     val screens: List<RegisteredScreen>,
     val commands: List<RegisteredCommand>,
+    val chatActions: List<RegisteredChatAction> = emptyList(),
 ) {
     val manifest: PluginManifest get() = plugin.manifest
 }
@@ -79,9 +86,11 @@ object PluginRegistry {
         }
         val screens: List<PluginScreen>
         val commands: List<PluginSlashCommand>
+        val chatActions: List<PluginChatAction>
         try {
             screens = plugin.screens
             commands = plugin.slashCommands
+            chatActions = plugin.chatActions
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -96,6 +105,11 @@ object PluginRegistry {
         if (names.any { !COMMAND_PATTERN.matches(it) }) return reject("invalid command name")
         if (names.size != names.toSet().size) return reject("duplicate command name")
         names.firstOrNull { "/$it" in SLASH_COMMANDS_RESERVED }?.let { return reject("/$it is built in") }
+        // Action labels are composable, so they are checked at render, not here. Ids are not: an
+        // action id is the only stable handle a later API could use to replace or remove an action.
+        val actionIds = chatActions.map { it.id }
+        if (actionIds.any { !ID_PATTERN.matches(it) }) return reject("invalid chat action id")
+        if (actionIds.size != actionIds.toSet().size) return reject("duplicate chat action id")
 
         var result: PluginRegistration = PluginRegistration.Rejected(id, "not registered")
         state.update { current ->
@@ -113,6 +127,7 @@ object PluginRegistry {
                     plugin = plugin,
                     screens = screens.map { RegisteredScreen(id, it) },
                     commands = commands.map { RegisteredCommand(id, it) },
+                    chatActions = chatActions.map { RegisteredChatAction(id, it) },
                 )
             result = PluginRegistration.Accepted(registered)
             current + registered
