@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import com.m57.hermescontrol.plugin.RegisteredChatAction
  * One applicable action opens straight into its content — a list of one is a wasted tap. Several
  * actions get a chooser first, so a second plugin cannot end up rendering under the same title.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PluginChatActionSheet(
     actions: List<RegisteredChatAction>,
