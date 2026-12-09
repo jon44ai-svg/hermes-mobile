@@ -368,6 +368,7 @@ fun FullBleedChatList(
                                             messageStatsEnabled = messageStatsEnabled,
                                             showUserMessageTokens = showUserMessageTokens,
                                             pendingSendState = transcript.pendingSendStates[userMessage.id],
+                                            bubbleAction = actions.userBubbleAction?.takeIf { it.appliesTo(userMessage) },
                                         )
                                         if (userMessage.reactions.isNotEmpty()) {
                                             MessageReactionChips(
@@ -691,6 +692,7 @@ private fun renderUserBubble(
     messageStatsEnabled: Boolean,
     showUserMessageTokens: Boolean,
     pendingSendState: PendingSendState?,
+    bubbleAction: BubbleAction?,
 ) {
     UserBubble(
         message = message,
@@ -705,5 +707,8 @@ private fun renderUserBubble(
         messageStatsEnabled = messageStatsEnabled,
         showUserMessageTokens = showUserMessageTokens,
         pendingSendState = pendingSendState,
+        editIcon = bubbleAction?.icon,
+        editLabel = bubbleAction?.label,
+        onEdit = bubbleAction?.let { action -> { action.onOpen(message) } },
     )
 }

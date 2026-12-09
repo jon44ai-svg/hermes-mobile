@@ -157,6 +157,7 @@ import com.m57.hermescontrol.ui.chat.components.replaceComposerDraft
 import com.m57.hermescontrol.ui.chat.components.restoreRejectedComposerDraft
 import com.m57.hermescontrol.ui.chat.components.shouldShowProgressChip
 import com.m57.hermescontrol.ui.chat.components.tailContentKey
+import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.ui.chat.fullbleed.FullBleedChatList
 import com.m57.hermescontrol.ui.chat.fullbleed.TranscriptActions
 import com.m57.hermescontrol.ui.common.ActionProgressDialog
@@ -983,6 +984,28 @@ fun ChatScreen(
 
                 // Full-bleed chat renderer (issue #866) — the single chat
                 // surface since the bubble renderer was removed.
+                val pluginList by PluginRegistry.plugins.collectAsStateWithLifecycle()
+                var editTarget by remember { mutableStateOf<ChatMessage?>(null) }
+                val bubbleAction =
+                    rememberUserBubbleAction(
+                        plugins = pluginList,
+                        canEdit = viewModel::canEditMessage,
+                        isLiveTranscript = !transcriptState.isHistorical,
+                        onOpen = { message -> editTarget = message },
+                    )
+                // Declared before the list only for readability: the sheet is an overlay, so the
+                // order it enters composition does not affect where it draws.
+                editTarget?.let { target ->
+                    ChatEditHost(
+                        plugins = pluginList,
+                        message = target,
+                        canEdit = viewModel.canEditMessage(target),
+                        isLiveTranscript = !transcriptState.isHistorical,
+                        impact = viewModel.rewindImpact(target),
+                        onRewind = { text -> viewModel.editMessage(target, text) },
+                        onDismiss = { editTarget = null },
+                    )
+                }
                 FullBleedChatList(
                     transcript =
                         transcriptState.copy(
@@ -1022,6 +1045,7 @@ fun ChatScreen(
                                     ),
                                 )
                             },
+                            userBubbleAction = bubbleAction,
                         ),
                     searchState = searchState,
                     listState = listState,
