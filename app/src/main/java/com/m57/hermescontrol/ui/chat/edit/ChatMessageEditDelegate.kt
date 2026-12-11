@@ -26,9 +26,13 @@ data class EditSnapshot(
 sealed interface EditOutcome {
     data object Sent : EditOutcome
 
-    data class Refused(val notice: String) : EditOutcome
+    data class Refused(
+        val notice: String,
+    ) : EditOutcome
 
-    data class Unavailable(val notice: String) : EditOutcome
+    data class Unavailable(
+        val notice: String,
+    ) : EditOutcome
 }
 
 /**
@@ -108,8 +112,13 @@ class ChatMessageEditDelegate(
                 EditOutcome.Sent
             }
 
-            is RewindSubmit.Refused -> EditOutcome.Refused(submitted.notice ?: notice(EditNotice.NoAnswer))
-            RewindSubmit.Unanswered -> EditOutcome.Unavailable(notice(EditNotice.NoAnswer))
+            is RewindSubmit.Refused -> {
+                EditOutcome.Refused(submitted.notice ?: notice(EditNotice.NoAnswer))
+            }
+
+            RewindSubmit.Unanswered -> {
+                EditOutcome.Unavailable(notice(EditNotice.NoAnswer))
+            }
         }
     }
 

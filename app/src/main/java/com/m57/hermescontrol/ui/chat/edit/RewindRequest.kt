@@ -23,7 +23,9 @@ sealed interface RewindSubmit {
     data object Accepted : RewindSubmit
 
     /** The gateway refused. Nothing was written; [notice] is its own sentence when it gave one. */
-    data class Refused(val notice: String?) : RewindSubmit
+    data class Refused(
+        val notice: String?,
+    ) : RewindSubmit
 
     /** No answer in time. The edit may or may not have landed, so the caller must not cut. */
     data object Unanswered : RewindSubmit

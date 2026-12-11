@@ -5542,6 +5542,7 @@ class ChatViewModel(
     }
 
     // ── Edit a sent message (rewind and resend) ───────────────────────────────
+
     /**
      * The rewind path. It is deliberately not part of [dispatchPrompt]: that path mints a receipt and
      * a new bubble for an input, while an edit replaces an existing row the gateway already has.
@@ -5619,8 +5620,13 @@ class ChatViewModel(
                 PluginRewindOutcome.Sent
             }
 
-            is EditOutcome.Refused -> PluginRewindOutcome.Refused(outcome.notice)
-            is EditOutcome.Unavailable -> PluginRewindOutcome.Unavailable(outcome.notice)
+            is EditOutcome.Refused -> {
+                PluginRewindOutcome.Refused(outcome.notice)
+            }
+
+            is EditOutcome.Unavailable -> {
+                PluginRewindOutcome.Unavailable(outcome.notice)
+            }
         }
 
     /** Mirrors an applied rewind locally: the anchor takes the new text, the tail is gone. */

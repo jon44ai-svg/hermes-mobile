@@ -57,26 +57,28 @@ class RewindCutTest {
     }
 
     @Test
-    fun `an ack that lands before the sender waits is still delivered`() = runBlocking {
-        val acks = RewindAcks()
-        acks.open("r1")
+    fun `an ack that lands before the sender waits is still delivered`() =
+        runBlocking {
+            val acks = RewindAcks()
+            acks.open("r1")
 
-        assertTrue(acks.handles("r1"))
-        assertTrue(acks.complete("r1", RewindAck(accepted = true, notice = null)))
-        assertEquals(RewindAck(accepted = true, notice = null), acks.await("r1"))
-    }
+            assertTrue(acks.handles("r1"))
+            assertTrue(acks.complete("r1", RewindAck(accepted = true, notice = null)))
+            assertEquals(RewindAck(accepted = true, notice = null), acks.await("r1"))
+        }
 
     @Test
-    fun `a refusal carries the gateway's own sentence`() = runBlocking {
-        val acks = RewindAcks()
-        acks.open("r2")
-        acks.complete("r2", RewindAck(accepted = false, notice = "compacted: this message was summarized"))
+    fun `a refusal carries the gateway's own sentence`() =
+        runBlocking {
+            val acks = RewindAcks()
+            acks.open("r2")
+            acks.complete("r2", RewindAck(accepted = false, notice = "compacted: this message was summarized"))
 
-        val ack = acks.await("r2")
+            val ack = acks.await("r2")
 
-        assertFalse(ack!!.accepted)
-        assertEquals("compacted: this message was summarized", ack.notice)
-    }
+            assertFalse(ack!!.accepted)
+            assertEquals("compacted: this message was summarized", ack.notice)
+        }
 
     @Test
     fun `an id this bridge never opened is not a rewind`() {

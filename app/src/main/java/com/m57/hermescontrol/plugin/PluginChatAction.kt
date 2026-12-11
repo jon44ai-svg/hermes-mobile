@@ -71,8 +71,12 @@ sealed interface PluginRewindOutcome {
     data object Sent : PluginRewindOutcome
 
     /** The gateway refused. Nothing changed locally; [notice] is a sentence to show the user. */
-    data class Refused(val notice: String) : PluginRewindOutcome
+    data class Refused(
+        val notice: String,
+    ) : PluginRewindOutcome
 
     /** The edit could not be attempted at all (no session, no connection, unsupported gateway). */
-    data class Unavailable(val notice: String) : PluginRewindOutcome
+    data class Unavailable(
+        val notice: String,
+    ) : PluginRewindOutcome
 }

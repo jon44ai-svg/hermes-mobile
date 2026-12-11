@@ -368,7 +368,12 @@ fun FullBleedChatList(
                                             messageStatsEnabled = messageStatsEnabled,
                                             showUserMessageTokens = showUserMessageTokens,
                                             pendingSendState = transcript.pendingSendStates[userMessage.id],
-                                            bubbleAction = actions.userBubbleAction?.takeIf { it.appliesTo(userMessage) },
+                                            bubbleAction =
+                                                actions.userBubbleAction?.takeIf {
+                                                    it.appliesTo(
+                                                        userMessage,
+                                                    )
+                                                },
                                         )
                                         if (userMessage.reactions.isNotEmpty()) {
                                             MessageReactionChips(
