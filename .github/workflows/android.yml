@@ -26,8 +26,12 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   pr-template:
     name: PR Template
-    # Repo owner's PRs skip the template gate (skipped counts as pass downstream).
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'Hy4ri'
+    # Repo owner's PRs skip the template gate (skipped counts as pass downstream). On a fork the
+    # owner is the fork's account, so this keeps the gate for outside contributors while the fork
+    # owner still gets automatic lint/test feedback.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
