@@ -85,6 +85,17 @@ object RpcMethods {
             PromptSubmitResult.serializer(),
         )
 
+    /**
+     * The client's rewrite request. The session authority serves it as `session.mutate`, so this
+     * method id never reaches a gateway: [RpcChannel.wireMethod] swaps in [WsMethods.SESSION_MUTATE].
+     */
+    val SESSION_REWIND: RpcMethod<SessionRewindParams, SessionRewindResult> =
+        RpcMethod(
+            WsMethods.SESSION_REWIND,
+            SessionRewindParams.serializer(),
+            SessionRewindResult.serializer(),
+        )
+
     val PROMPT_CANCEL: RpcMethod<PromptCancelParams, AdmissionStatusResult> =
         RpcMethod(
             WsMethods.PROMPT_CANCEL,

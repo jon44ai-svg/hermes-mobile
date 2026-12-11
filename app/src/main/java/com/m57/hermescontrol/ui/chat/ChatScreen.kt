@@ -104,6 +104,7 @@ import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.SessionExportParams
 import com.m57.hermescontrol.launchExternalActivityWithLease
+import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.ShareInbox
 import com.m57.hermescontrol.theme.LocalChatFontScale
@@ -983,6 +984,34 @@ fun ChatScreen(
 
                 // Full-bleed chat renderer (issue #866) — the single chat
                 // surface since the bubble renderer was removed.
+                val pluginList by PluginRegistry.plugins.collectAsStateWithLifecycle()
+                var editTargetId by remember { mutableStateOf<String?>(null) }
+                val bubbleAction =
+                    rememberUserBubbleAction(
+                        plugins = pluginList,
+                        canEdit = viewModel::canEditMessage,
+                        isLiveTranscript = !transcriptState.isHistorical,
+                        onOpen = { message -> editTargetId = message.id },
+                    )
+                // The transcript can reconcile while the sheet is open; resolve the live copy each
+                // composition so the sheet and the commit never act on a stale message.
+                val editTarget =
+                    editTargetId?.let { id ->
+                        state.messages.firstOrNull { it.id == id || it.submissionId == id }
+                    }
+                // Declared before the list only for readability: the sheet is an overlay, so the
+                // order it enters composition does not affect where it draws.
+                editTarget?.let { target ->
+                    ChatEditHost(
+                        plugins = pluginList,
+                        message = target,
+                        canEdit = viewModel.canEditMessage(target),
+                        isLiveTranscript = !transcriptState.isHistorical,
+                        impact = viewModel.rewindImpact(target),
+                        onRewind = { text -> viewModel.editMessage(target.id, text) },
+                        onDismiss = { editTargetId = null },
+                    )
+                }
                 FullBleedChatList(
                     transcript =
                         transcriptState.copy(
@@ -1022,6 +1051,7 @@ fun ChatScreen(
                                     ),
                                 )
                             },
+                            userBubbleAction = bubbleAction,
                         ),
                     searchState = searchState,
                     listState = listState,

@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
@@ -85,6 +86,10 @@ fun UserBubble(
     showUserMessageTokens: Boolean = true,
     modifier: Modifier = Modifier,
     pendingSendState: PendingSendState? = null,
+    /** A plugin action for this bubble: its icon, its label, and what tapping it opens. */
+    editIcon: ImageVector? = null,
+    editLabel: String? = null,
+    onEdit: (() -> Unit)? = null,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val maxBubbleWidth = screenWidth * 0.80f
@@ -214,6 +219,20 @@ fun UserBubble(
                                             .padding(top = 4.dp),
                                     itemVerticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    if (onEdit != null && editIcon != null) {
+                                        IconButton(
+                                            onClick = onEdit,
+                                            modifier = Modifier.size(20.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = editIcon,
+                                                contentDescription = editLabel,
+                                                modifier = Modifier.size(12.dp),
+                                                tint = userBubbleTextColor.copy(alpha = 0.7f),
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                    }
                                     IconButton(
                                         onClick = {
                                             scope.launch {

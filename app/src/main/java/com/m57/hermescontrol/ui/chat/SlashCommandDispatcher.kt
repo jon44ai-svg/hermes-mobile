@@ -21,7 +21,10 @@ package com.m57.hermescontrol.ui.chat
  * out" (issue #862). Everything else is forwarded to the backend via
  * [SlashResult.RpcDispatch].
  */
-class SlashCommandDispatcher {
+class SlashCommandDispatcher(
+    /** Whether a typed command (with its slash) belongs to a plugin. Built-in commands are matched first. */
+    private val isPluginCommand: (String) -> Boolean = { false },
+) {
     fun dispatch(command: String): SlashResult {
         val parts = command.split(" ", limit = 2)
         val cmd = parts[0].lowercase()
@@ -98,7 +101,14 @@ class SlashCommandDispatcher {
             }
 
             else -> {
-                SlashResult.RpcDispatch
+                if (isPluginCommand(cmd)) {
+                    SlashResult.Plugin(
+                        name = cmd,
+                        args = command.split(" ", limit = 2).getOrElse(1) { "" }.trim(),
+                    )
+                } else {
+                    SlashResult.RpcDispatch
+                }
             }
         }
     }
@@ -142,9 +152,32 @@ class SlashCommandDispatcher {
         return PetSlashAction.Select(slug = arg)
     }
 
-    private companion object {
-        val QUEUE_STANDALONE_VERBS = setOf("list", "ls", "show", "clear")
-        val QUEUE_INDEX_VERBS = setOf("edit", "set", "rm", "remove", "delete", "del", "pop", "move")
+    companion object {
+        /** Every command [dispatch] answers itself instead of forwarding. Keep in step with the `when` above. */
+        val CLIENT_COMMANDS =
+            setOf(
+                "/stop",
+                "/interrupt",
+                "/new",
+                "/fork",
+                "/branch",
+                "/model",
+                "/reasoning",
+                "/update",
+                "/queue",
+                "/q",
+                "/resume",
+                "/history",
+                "/btw",
+                "/undo",
+                "/compress",
+                "/compact",
+                "/pet",
+                "/hatch",
+            )
+
+        private val QUEUE_STANDALONE_VERBS = setOf("list", "ls", "show", "clear")
+        private val QUEUE_INDEX_VERBS = setOf("edit", "set", "rm", "remove", "delete", "del", "pop", "move")
     }
 }
 
@@ -287,5 +320,14 @@ sealed class SlashResult {
      */
     data class Hatch(
         val prompt: String,
+    ) : SlashResult()
+
+    /**
+     * A command contributed by an in-app plugin ([com.m57.hermescontrol.plugin.PluginRegistry]).
+     * Runs on the device; nothing is sent to the gateway.
+     */
+    data class Plugin(
+        val name: String,
+        val args: String,
     ) : SlashResult()
 }

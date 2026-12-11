@@ -9,6 +9,7 @@ import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.ProjectInfo
 import com.m57.hermescontrol.notification.CronGatewayTarget
 import com.m57.hermescontrol.notification.DetachedReplyTarget
+import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.profilelock.ProfileLock
 
 data class PendingChatNavigation(
@@ -82,7 +83,8 @@ object NavigationController {
      * Navigating to any of these clears the stack to `[ChatScreen, key]` (or `[ChatScreen]` for Chat),
      * ensuring swiping back returns to ChatScreen.
      */
-    fun isPrimaryScreen(key: NavKey): Boolean = key == ChatScreen || ScreenRegistry.ALL_SCREENS.any { it.key == key }
+    fun isPrimaryScreen(key: NavKey): Boolean =
+        key == ChatScreen || PluginRegistry.hasScreen(key) || ScreenRegistry.ALL_SCREENS.any { it.key == key }
 
     /** Returns the armed return screen and disarms it. */
     fun consumeChatReturnScreen(): NavKey? = chatReturnScreen.also { chatReturnScreen = null }

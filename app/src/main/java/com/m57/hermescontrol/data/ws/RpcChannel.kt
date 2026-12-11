@@ -198,6 +198,9 @@ internal class RpcChannel(
         return request
     }
 
+    /** Whether a rewind can be prepared now: a legacy gateway always can, the authority once fenced. */
+    fun canRewind(sessionId: String): Boolean = !sessionAuthority || mutations.ready(sessionId)
+
     /** The authority route serves the usage counters as `session.stats`; `session.usage` is not registered there. */
     private fun wireMethod(
         method: String,
@@ -425,6 +428,7 @@ internal class RpcChannel(
             WsMethods.SESSION_BRANCH_WHOLE,
             // Only config.set key=model (a model pick); prepare passes every other key through unchanged.
             WsMethods.CONFIG_SET,
+            WsMethods.SESSION_REWIND,
             -> {
                 val sessionId = (params["session_id"] ?: params["session_key"]).eventStringOrNull()
                 mutations.prepare(method, params, sessionId?.let { generations[it] }) ?: params
@@ -744,4 +748,6 @@ private fun isMutationMethod(method: String) =
             WsMethods.SESSION_BRANCH_WHOLE,
             // config.set key=model -> session.mutate operation=model (see SessionMutations.prepare).
             WsMethods.CONFIG_SET,
+            // The client's own rewind: session.mutate operation=rewind, never a wire method.
+            WsMethods.SESSION_REWIND,
         )
