@@ -49,6 +49,8 @@ data class PluginRewindImpact(
     val removedMessages: Int,
     val removedTurns: Int,
     val toolCalls: Int,
+    /** True when a reply is still running and committing will stop it. */
+    val stopsRunningTurn: Boolean = false,
 )
 
 /** What a plugin may do with the message it was opened for. */

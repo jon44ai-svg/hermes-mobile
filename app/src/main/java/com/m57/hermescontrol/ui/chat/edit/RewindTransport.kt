@@ -33,6 +33,9 @@ interface RewindTransport {
         text: String,
         onSent: ((String) -> Unit)? = null,
     ): String
+
+    /** Stops the live turn. The rewrite needs an idle session; the caller waits for it. */
+    fun interrupt(sessionId: String)
 }
 
 /** Rewrites a turn and re-runs the agent. One implementation per transport model. */

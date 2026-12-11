@@ -5574,6 +5574,17 @@ class ChatViewModel(
                         text: String,
                         onSent: ((String) -> Unit)?,
                     ): String = wsClient.sendMessage(sessionId, text, onSent, queued = false)
+
+                    override fun interrupt(sessionId: String) {
+                        // Plain interrupt without the Stop button's queue hold: the rewrite submits next.
+                        viewModelScope.launch(ioDispatcher) {
+                            wsClient.send(
+                                RpcMethods.SESSION_INTERRUPT,
+                                SessionInterruptParams(sessionId, holdQueue = false),
+                                onSent = { id -> trackRequest(id, WsMethods.SESSION_INTERRUPT) },
+                            )
+                        }
+                    }
                 },
             transcript =
                 ChatTranscriptEditor(
@@ -5600,12 +5611,13 @@ class ChatViewModel(
     fun rewindImpact(message: ChatMessage): PluginRewindImpact {
         val messages = _uiState.value.messages
         val index = messages.indexOfFirst { it.id == message.id }
-        if (index < 0) return PluginRewindImpact(0, 0, 0)
+        if (index < 0) return PluginRewindImpact(0, 0, 0, stopsRunningTurn = mainTurnBusy)
         val tail = messages.drop(index + 1)
         return PluginRewindImpact(
             removedMessages = tail.size,
             removedTurns = tail.count { it.role == MessageRole.USER },
             toolCalls = tail.count { it.toolName != null },
+            stopsRunningTurn = mainTurnBusy,
         )
     }
 

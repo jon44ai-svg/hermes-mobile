@@ -153,6 +153,13 @@ private fun ImpactCard(impact: PluginRewindImpact) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (impact.stopsRunningTurn) {
+                Text(
+                    text = stringResource(R.string.plugin_edit_message_stops_turn),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
