@@ -20,6 +20,7 @@ import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.model.ProcessInfo
 import com.m57.hermescontrol.data.model.ProjectInfo
 import com.m57.hermescontrol.data.model.SessionCompressResponse
+import com.m57.hermescontrol.data.model.SessionMessage
 import com.m57.hermescontrol.data.model.SessionMessagesResponse
 import com.m57.hermescontrol.data.model.SessionTimelineEntry
 import com.m57.hermescontrol.data.model.UsageSnapshotResponse
@@ -105,8 +106,10 @@ import com.m57.hermescontrol.ui.chat.edit.ChatMessageEditDelegate
 import com.m57.hermescontrol.ui.chat.edit.ChatTranscriptEditor
 import com.m57.hermescontrol.ui.chat.edit.EditNotice
 import com.m57.hermescontrol.ui.chat.edit.EditOutcome
+import com.m57.hermescontrol.ui.chat.edit.EditRowResolver
 import com.m57.hermescontrol.ui.chat.edit.EditSnapshot
 import com.m57.hermescontrol.ui.chat.edit.RewindTransport
+import com.m57.hermescontrol.ui.chat.edit.findLiveRow
 import com.m57.hermescontrol.ui.chat.fullbleed.TranscriptUiState
 import com.m57.hermescontrol.ui.chat.tool.ToolViewCache
 import com.m57.hermescontrol.ui.common.HermesUpdateController
@@ -589,6 +592,10 @@ class ChatViewModel(
     private val attachmentStager: ChatAttachmentStager = HttpChatAttachmentStager(),
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(application, startCleanup = true)
+
+    /** Sends whose row may already exist on the gateway but has not reached the bubble yet. */
+    @Volatile
+    private var editablePendingIds: Set<String> = emptySet()
 
     private val connectionOperationDelegate =
         ChatConnectionOperationDelegate { action ->
@@ -1692,8 +1699,10 @@ class ChatViewModel(
                             streamSegmentGate.markTurnCompleted(sid, tid)
                         }
                     }
-                    retireReceiptForPersistedTurn(parsePersistedTurn(event.rawPayload))
+                    // Fetch first: once the last receipt is retired, refreshSendReceipts drains the
+                    // queue instead of reconciling, and a bubble with no row id stays unreconciled.
                     refreshSendReceipts()
+                    retireReceiptForPersistedTurn(parsePersistedTurn(event.rawPayload))
                 }
                 // Buffers cleared before reduce; ViewModel resets them after
                 streamingController.resetStreaming()
@@ -2377,6 +2386,27 @@ class ChatViewModel(
         return sendStore.all().any { it.id == messageId && it.state == PendingSendState.ACCEPTED }
     }
 
+    /**
+     * #1285: the ack names the row written for this input. Bind it to the live bubble as well as the
+     * receipt — a stale ack or a retired receipt must not leave the message unaddressable.
+     */
+    private fun bindUserRowId(
+        messageId: String,
+        rowId: Long,
+    ) {
+        sendStore.all().firstOrNull { it.id == messageId }?.let { receipt ->
+            if (receipt.userRowId != rowId) sendStore.update(messageId) { it.copy(userRowId = rowId) }
+        }
+        _uiState.update { state ->
+            state.copy(
+                messages =
+                    state.messages.map {
+                        if (it.id == messageId && it.serverRowId == null) it.copy(serverRowId = rowId) else it
+                    },
+            )
+        }
+    }
+
     private fun settleStaleOutgoingResult(
         requestId: String,
         method: String,
@@ -2402,6 +2432,8 @@ class ChatViewModel(
                 requiresExactReconciliation = true,
             )
         }
+        // A stale ack still names the row this input wrote; the bubble needs it to stay editable.
+        positiveRowId(resultMap?.get("user_row_id"))?.let { bindUserRowId(messageId, it) }
         publishPendingSends()
         if (receipt.sessionId == _uiState.value.currentSessionId) drainPendingQueue()
     }
@@ -2429,23 +2461,7 @@ class ChatViewModel(
                         mainTurnEpoch
                     }
                 // #1285: the submit ack names the row written for THIS input. Absent = unproven.
-                positiveRowId(resultMap?.get("user_row_id"))?.let { rowId ->
-                    sendStore.update(messageId) { it.copy(userRowId = rowId) }
-                    _uiState.update { state ->
-                        state.copy(
-                            messages =
-                                state.messages.map {
-                                    if (it.id == messageId &&
-                                        it.serverRowId == null
-                                    ) {
-                                        it.copy(serverRowId = rowId)
-                                    } else {
-                                        it
-                                    }
-                                },
-                        )
-                    }
-                }
+                positiveRowId(resultMap?.get("user_row_id"))?.let { rowId -> bindUserRowId(messageId, rowId) }
                 markPendingSend(messageId, PendingSendState.ACCEPTED)
                 if (method == WsMethods.PROMPT_SUBMIT) setQueueHeld(false)
                 if (sendStore.all().any { it.id == messageId && lastMainCompletionAt >= it.createdAt }) {
@@ -3432,6 +3448,12 @@ class ChatViewModel(
         val sessionId = _uiState.value.currentSessionId
         val scope = sendScope()
         val current = sendStore.all().filter { it.scope == scope && it.sessionId == sessionId }
+        // Kept for the per-bubble edit predicate: it runs on every recomposition and must not rebuild
+        // a set per user message.
+        editablePendingIds =
+            current
+                .filter { it.state == PendingSendState.SENDING || it.state == PendingSendState.ACCEPTED }
+                .mapTo(mutableSetOf()) { it.id }
         _uiState.update {
             it.copy(
                 pendingSends = current,
@@ -5572,8 +5594,14 @@ class ChatViewModel(
                     override fun sendPrompt(
                         sessionId: String,
                         text: String,
+                        submissionId: String?,
                         onSent: ((String) -> Unit)?,
-                    ): String = wsClient.sendMessage(sessionId, text, onSent, queued = false)
+                    ): String =
+                        if (submissionId == null) {
+                            wsClient.sendMessage(sessionId, text, onSent, queued = false)
+                        } else {
+                            wsClient.sendMessage(sessionId, text, onSent, queued = false, submissionId = submissionId)
+                        }
 
                     override fun interrupt(sessionId: String) {
                         // Plain interrupt without the Stop button's queue hold: the rewrite submits next.
@@ -5593,14 +5621,48 @@ class ChatViewModel(
                     applyCut = ::applyEditCut,
                 ),
             snapshot = {
+                val state = _uiState.value
                 EditSnapshot(
-                    sessionId = _uiState.value.currentSessionId,
+                    sessionId = state.currentSessionId,
                     runtimeSessionId = runtimeSessionId,
-                    messages = _uiState.value.messages,
+                    messages = state.messages,
                     busy = mainTurnBusy,
+                    // A sent-but-unreconciled bubble is addressable through its receipt.
+                    pendingSendIds = editablePendingIds,
                 )
             },
             notice = ::editNotice,
+            resolveRowId = ::resolveEditRowId,
+        )
+    }
+
+    /**
+     * A session-authority gateway persists the client submission id on the user row instead of
+     * returning `user_row_id`, so the row is found by reading the newest page. One page is enough:
+     * the row an edit needs is the user row just written.
+     */
+    private suspend fun resolveEditRowId(
+        anchor: ChatMessage,
+        replacement: Boolean,
+    ): Long? = editRowResolver.resolve(anchor, forceLookup = replacement)
+
+    private suspend fun fetchLatestEditPage(): List<SessionMessage>? {
+        val sessionId = _uiState.value.currentSessionId ?: return null
+        val generation = sessionGeneration
+        val page =
+            when (val result = fetchMessagePage(sessionId, 0, MESSAGE_PAGE_SIZE, order = "latest")) {
+                is NetworkResult.Success -> result.data.messages
+                is NetworkResult.Failure -> return null
+            }
+        if (!isCurrentSessionRequest(sessionId, generation)) return null
+        return page
+    }
+
+    private val editRowResolver: EditRowResolver by lazy {
+        EditRowResolver(
+            currentMessages = { _uiState.value.messages },
+            fetchLatestPage = ::fetchLatestEditPage,
+            bind = ::bindUserRowId,
         )
     }
 
@@ -5610,7 +5672,8 @@ class ChatViewModel(
     /** What an edit of [message] would remove, counted from the live transcript. */
     fun rewindImpact(message: ChatMessage): PluginRewindImpact {
         val messages = _uiState.value.messages
-        val index = messages.indexOfFirst { it.id == message.id }
+        val live = findLiveRow(messages, message) ?: message
+        val index = messages.indexOfFirst { it.id == live.id }
         if (index < 0) return PluginRewindImpact(0, 0, 0, stopsRunningTurn = mainTurnBusy)
         val tail = messages.drop(index + 1)
         return PluginRewindImpact(
@@ -5621,12 +5684,21 @@ class ChatViewModel(
         )
     }
 
-    /** Rewrites [message] with [text] and re-runs the agent from there. */
+    /**
+     * Rewrites the bubble [anchorId] with [text] and re-runs the agent from there. The anchor is
+     * re-read from the live transcript: a sheet opened before a merge landed must not act on the
+     * stale object it captured.
+     */
     suspend fun editMessage(
-        message: ChatMessage,
+        anchorId: String,
         text: String,
-    ): PluginRewindOutcome =
-        when (val outcome = chatEdit.edit(message, text)) {
+    ): PluginRewindOutcome {
+        val messages = _uiState.value.messages
+        val live =
+            messages.firstOrNull { it.id == anchorId }
+                ?: messages.firstOrNull { it.submissionId == anchorId }
+                ?: return PluginRewindOutcome.Unavailable(editNotice(EditNotice.NotSaved))
+        return when (val outcome = chatEdit.edit(live, text)) {
             EditOutcome.Sent -> {
                 _uiState.update { it.copy(isAgentTyping = true) }
                 PluginRewindOutcome.Sent
@@ -5640,11 +5712,11 @@ class ChatViewModel(
                 PluginRewindOutcome.Unavailable(outcome.notice)
             }
         }
+    }
 
-    /** Mirrors an applied rewind locally: the anchor takes the new text, the tail is gone. */
+    /** Mirrors an applied rewind locally: the anchor takes the new text and identity, the tail is gone. */
     private fun applyEditCut(
-        anchorId: String,
-        newText: String,
+        rewritten: ChatMessage,
         droppedIds: List<String>,
     ) {
         val dropped = droppedIds.toSet()
@@ -5654,7 +5726,7 @@ class ChatViewModel(
                     state.messages.mapNotNull { message ->
                         when {
                             message.id in dropped -> null
-                            message.id == anchorId -> message.copy(content = newText)
+                            message.id == rewritten.id -> rewritten
                             else -> message
                         }
                     },

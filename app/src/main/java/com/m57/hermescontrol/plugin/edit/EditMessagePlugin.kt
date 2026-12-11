@@ -30,11 +30,12 @@ object EditMessagePlugin : HermesPlugin {
                 id = "edit",
                 icon = Icons.Filled.Edit,
                 label = { stringResource(R.string.plugin_edit_message_action) },
-                // Only a real user turn that the gateway can address can be rewritten. Attachments are
-                // not carried across a rewind yet, so a message that has them keeps its text frozen.
+                // Only a real user turn the host can address can be rewritten. A just-sent bubble may
+                // not carry a row id yet; the host resolves it on commit, so addressability is its call,
+                // not a row-id sample taken at render time. Attachments are not carried across a rewind
+                // yet, so a message that has them keeps its text frozen.
                 appliesTo = { message ->
                     message.canEdit &&
-                        message.rowId != null &&
                         message.displayKind == null &&
                         !message.hasAttachments &&
                         message.isLiveTranscript

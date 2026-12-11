@@ -2,7 +2,7 @@ package com.m57.hermescontrol.ui.chat.edit
 
 import com.m57.hermescontrol.data.ws.JsonRpcError
 import com.m57.hermescontrol.ui.chat.ChatMessage
-import com.m57.hermescontrol.ui.chat.canonicalRestId
+import com.m57.hermescontrol.ui.chat.positiveRowId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -22,6 +22,8 @@ data class EditSnapshot(
     val runtimeSessionId: String?,
     val messages: List<ChatMessage>,
     val busy: Boolean,
+    /** Receipts whose row id has not reached the bubble yet, so the action is still resolvable. */
+    val pendingSendIds: Set<String> = emptySet(),
 )
 
 /** The result of an edit, as the sheet sees it. */
@@ -43,6 +45,10 @@ sealed interface EditOutcome {
  * It owns no UI and no socket: the transport and the transcript are injected, and the ack for a
  * rewind comes back through [completeRequest] / [failRequest] from the view model's request
  * callbacks. That is the whole seam — everything else here is policy the sheet can state in words.
+ *
+ * A just-sent bubble may not carry a row id yet (a session-authority gateway answers `prompt.submit`
+ * with a submission id, not a row id). [resolveRowId] asks the host for that exact row before the
+ * turn is stopped, so an unresolvable message refuses cleanly instead of interrupting the reply.
  */
 class ChatMessageEditDelegate(
     private val transport: RewindTransport,
@@ -52,6 +58,13 @@ class ChatMessageEditDelegate(
     /** How long a stopped turn may take to settle, and how often to look. Injectable for tests. */
     private val settleTimeoutMs: Long = 8_000L,
     private val settlePollMs: Long = 150L,
+    /**
+     * Resolves a durable row id from the host when the bubble does not have one yet. The second
+     * argument asks for the row a just-accepted rewrite wrote, which must not reuse the old id.
+     */
+    private val resolveRowId: suspend (ChatMessage, Boolean) -> Long? = { anchor, replacement ->
+        if (replacement) null else anchor.durableRowId()
+    },
 ) {
     private val acks = RewindAcks()
     private val legacyPrompt = TruncatingRewindPrompt(transport, acks)
@@ -71,7 +84,8 @@ class ChatMessageEditDelegate(
         val status = (map?.get("status") as? String)?.lowercase()
         val accepted = status == null || status in ACCEPTED_STATUSES
         val reason = NOTICE_KEYS.firstNotNullOfOrNull { map?.get(it) as? String }
-        return acks.complete(requestId, RewindAck(accepted, reason))
+        val replacement = positiveRowId(map?.get("user_row_id"))
+        return acks.complete(requestId, RewindAck(accepted, reason, replacement))
     }
 
     /** Routes a rewind's error. True when the id belonged to an edit. */
@@ -89,7 +103,10 @@ class ChatMessageEditDelegate(
     /** Whether the bubble should offer the action at all, before any plugin predicate runs. */
     fun canEdit(anchor: ChatMessage): Boolean {
         val state = snapshot()
-        return state.runtimeSessionId != null && rowIdOf(anchor) != null
+        if (state.runtimeSessionId == null) return false
+        return anchor.durableRowId() != null ||
+            anchor.submissionId != null ||
+            anchor.id in state.pendingSendIds
     }
 
     suspend fun edit(
@@ -99,23 +116,31 @@ class ChatMessageEditDelegate(
         val state = snapshot()
         val sessionId = state.runtimeSessionId ?: return EditOutcome.Unavailable(notice(EditNotice.NoSession))
         if (text.isBlank()) return EditOutcome.Unavailable(notice(EditNotice.BlankText))
-        val rowId = rowIdOf(anchor) ?: return EditOutcome.Unavailable(notice(EditNotice.NotSaved))
         if (!transport.canRewind(sessionId)) return EditOutcome.Unavailable(notice(EditNotice.Unsupported))
+        // The bubble may have been reconciled since the sheet opened; always act on the current copy.
+        val live = findLiveRow(state.messages, anchor) ?: anchor
+        val rowId =
+            live.durableRowId() ?: resolveRowId(live, false)
+                ?: return EditOutcome.Unavailable(notice(EditNotice.NotSaved))
         if (!awaitIdle(sessionId)) return EditOutcome.Unavailable(notice(EditNotice.Busy))
         // Re-read after the stop: the turn that was running may have appended rows.
         val messages = snapshot().messages
+        val settled = findLiveRow(messages, live) ?: live
         val request =
             RewindRequest(
                 sessionId = sessionId,
-                rowId = rowId,
+                anchorId = settled.id,
+                rowId = settled.durableRowId() ?: rowId,
                 text = text,
-                emptyCut = messages.takeWhile { it.id != anchor.id }.none { it.role == anchor.role },
+                emptyCut = messages.takeWhile { it.id != settled.id }.none { it.role == settled.role },
             )
         val prompt = if (transport.sessionAuthority) authorityPrompt else legacyPrompt
         return when (val submitted = prompt.submit(request)) {
-            RewindSubmit.Accepted -> {
-                // The gateway has already archived the tail; mirror that locally.
-                transcript.replaceFrom(anchor, text, messages, state.sessionId ?: sessionId)
+            is RewindSubmit.Accepted -> {
+                // The rewrite writes a new row; keep the anchor bound to it, or clear the old id so
+                // the next edit cannot target the archived one.
+                val replacement = submitted.userRowId ?: resolveRowId(settled, true)
+                transcript.replaceFrom(settled, text, messages, state.sessionId ?: sessionId, replacement)
                 EditOutcome.Sent
             }
 
@@ -142,10 +167,6 @@ class ChatMessageEditDelegate(
             true
         } ?: false
     }
-
-    /** The durable row id: the receipt's, or the one encoded in the canonical REST id. */
-    private fun rowIdOf(anchor: ChatMessage): Long? =
-        anchor.serverRowId ?: anchor.canonicalRestId?.substringAfterLast('-')?.toLongOrNull()
 
     private companion object {
         /** Statuses a gateway answers for an admitted turn (mirrors the send path). */

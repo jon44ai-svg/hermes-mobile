@@ -32,7 +32,11 @@ class PluginChatAction(
  * *useful* ([PluginChatAction.appliesTo]).
  */
 class PluginChatMessage(
-    /** Durable gateway row id. Null when the message never settled, which also means no rewind. */
+    /**
+     * Durable gateway row id, when the transcript already knows it. Null means "not reconciled yet",
+     * not "not editable": the host resolves the id on commit, and [canEdit] is the authority on
+     * whether a rewrite is possible right now.
+     */
     val rowId: Long?,
     val text: String,
     /** Display-only row kinds (tool cards, notices). Null for a real user turn. */

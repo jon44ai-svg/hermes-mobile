@@ -464,6 +464,16 @@ fix(plugin-edit): register the plugin for release builds
 
 ---
 
+## 14. Post-implementation correction — row-id resolution
+
+§4.1 assumed the bubble already knows its durable row id. It does not: the session authority persists
+the client `submission_id` instead of returning `user_row_id` on `prompt.submit`, so a just-sent
+bubble has no id until a REST merge. The action is now offered whenever the message is *addressable
+or resolvable* (known id, send receipt, or submission id), and the host resolves the row from the
+newest page by `submission_id` **before** stopping the turn. A rewrite rebinds the anchor to the
+replacement row (legacy ack `user_row_id`; authority submission id) so the next edit never targets
+the archived row. The "no turn is currently live" rule in §4.1 was already removed in `403c8e5c`.
+
 ## Sources
 
 - Hermes Desktop edit flow: `apps/desktop/src/components/assistant-ui/thread/user-edit-composer.tsx`,

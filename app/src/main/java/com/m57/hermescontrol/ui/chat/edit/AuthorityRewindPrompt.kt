@@ -16,9 +16,10 @@ class AuthorityRewindPrompt(
         when (val rewind = acks.await(rewindId).toSubmit()) {
             is RewindSubmit.Refused -> return rewind
             RewindSubmit.Unanswered -> return RewindSubmit.Unanswered
-            RewindSubmit.Accepted -> Unit
+            is RewindSubmit.Accepted -> Unit
         }
-        val submitId = transport.sendPrompt(request.sessionId, request.text, onSent = acks::open)
+        // The plain submit is what writes the replacement row; bind it to the anchor exactly.
+        val submitId = transport.sendPrompt(request.sessionId, request.text, request.anchorId, onSent = acks::open)
         acks.open(submitId)
         return acks.await(submitId).toSubmit()
     }

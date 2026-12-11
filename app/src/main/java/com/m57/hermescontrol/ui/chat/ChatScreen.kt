@@ -985,14 +985,20 @@ fun ChatScreen(
                 // Full-bleed chat renderer (issue #866) — the single chat
                 // surface since the bubble renderer was removed.
                 val pluginList by PluginRegistry.plugins.collectAsStateWithLifecycle()
-                var editTarget by remember { mutableStateOf<ChatMessage?>(null) }
+                var editTargetId by remember { mutableStateOf<String?>(null) }
                 val bubbleAction =
                     rememberUserBubbleAction(
                         plugins = pluginList,
                         canEdit = viewModel::canEditMessage,
                         isLiveTranscript = !transcriptState.isHistorical,
-                        onOpen = { message -> editTarget = message },
+                        onOpen = { message -> editTargetId = message.id },
                     )
+                // The transcript can reconcile while the sheet is open; resolve the live copy each
+                // composition so the sheet and the commit never act on a stale message.
+                val editTarget =
+                    editTargetId?.let { id ->
+                        state.messages.firstOrNull { it.id == id || it.submissionId == id }
+                    }
                 // Declared before the list only for readability: the sheet is an overlay, so the
                 // order it enters composition does not affect where it draws.
                 editTarget?.let { target ->
@@ -1002,8 +1008,8 @@ fun ChatScreen(
                         canEdit = viewModel.canEditMessage(target),
                         isLiveTranscript = !transcriptState.isHistorical,
                         impact = viewModel.rewindImpact(target),
-                        onRewind = { text -> viewModel.editMessage(target, text) },
-                        onDismiss = { editTarget = null },
+                        onRewind = { text -> viewModel.editMessage(target.id, text) },
+                        onDismiss = { editTargetId = null },
                     )
                 }
                 FullBleedChatList(

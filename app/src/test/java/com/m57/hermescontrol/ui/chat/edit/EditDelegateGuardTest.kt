@@ -3,8 +3,11 @@ package com.m57.hermescontrol.ui.chat.edit
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatPersistenceRepository
 import com.m57.hermescontrol.ui.chat.MessageRole
+import com.m57.hermescontrol.ui.chat.fakes.FakeChatMessageDao
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,6 +23,7 @@ class EditDelegateGuardTest {
     private class FakeTransport : RewindTransport {
         var interrupts = 0
         var sends = 0
+        var onInterrupt: (() -> Unit)? = null
 
         override val sessionAuthority: Boolean get() = false
 
@@ -29,10 +33,7 @@ class EditDelegateGuardTest {
             sessionId: String,
             targetRowId: Long,
             onSent: ((String) -> Unit)?,
-        ): String {
-            sends++
-            return "rewind"
-        }
+        ): String = "rewind".also { sends++ }
 
         override fun sendRewindPrompt(
             sessionId: String,
@@ -40,31 +41,27 @@ class EditDelegateGuardTest {
             targetRowId: Long,
             emptyCut: Boolean,
             onSent: ((String) -> Unit)?,
-        ): String {
-            sends++
-            return "submit"
-        }
+        ): String = "submit".also { sends++ }
 
         override fun sendPrompt(
             sessionId: String,
             text: String,
+            submissionId: String?,
             onSent: ((String) -> Unit)?,
-        ): String {
-            sends++
-            return "prompt"
-        }
+        ): String = "prompt".also { sends++ }
 
         override fun interrupt(sessionId: String) {
             interrupts++
+            onInterrupt?.invoke()
         }
     }
 
     /** The transcript is never touched on the guard paths, so its DAO must not be reachable. */
-    private fun unusedTranscript(cuts: MutableList<String>) =
+    private fun unusedTranscript(cuts: MutableList<ChatMessage>) =
         ChatTranscriptEditor(
             repo = ChatPersistenceRepository { error("no dao in a guard test") },
             ioDispatcher = Dispatchers.Unconfined,
-            applyCut = { anchorId, _, _ -> cuts += anchorId },
+            applyCut = { anchor, _ -> cuts += anchor },
         )
 
     @Test
@@ -81,10 +78,95 @@ class EditDelegateGuardTest {
     }
 
     @Test
+    fun `a pending receipt makes a just-sent message editable`() {
+        val loose = ChatMessage(id = "local-uuid", role = MessageRole.USER, content = "hi")
+        val delegate =
+            ChatMessageEditDelegate(
+                transport = FakeTransport(),
+                transcript = unusedTranscript(mutableListOf()),
+                snapshot = {
+                    EditSnapshot("s", "s", listOf(loose), busy = true, pendingSendIds = setOf(loose.id))
+                },
+                notice = { it.name },
+            )
+
+        assertTrue(delegate.canEdit(loose))
+    }
+
+    @Test
+    fun `an unresolved row id refuses the rewrite without stopping the turn`() =
+        runBlocking {
+            val transport = FakeTransport()
+            val loose = ChatMessage(id = "local-uuid", role = MessageRole.USER, content = "hi")
+            val delegate =
+                ChatMessageEditDelegate(
+                    transport = transport,
+                    transcript = unusedTranscript(mutableListOf()),
+                    snapshot = {
+                        EditSnapshot("s", "s", listOf(loose), busy = true, pendingSendIds = setOf(loose.id))
+                    },
+                    notice = { it.name },
+                    resolveRowId = { _, _ -> null },
+                )
+
+            val outcome = delegate.edit(loose, "new")
+
+            assertEquals("NotSaved", (outcome as EditOutcome.Unavailable).notice)
+            assertEquals(0, transport.interrupts)
+            assertEquals(0, transport.sends)
+        }
+
+    @Test
+    fun `a resolved row id stops the turn and binds the replacement row`() =
+        runBlocking {
+            val transport = FakeTransport()
+            val cuts = mutableListOf<ChatMessage>()
+            val loose = ChatMessage(id = "local-uuid", role = MessageRole.USER, content = "hi")
+            var busy = true
+            transport.onInterrupt = { busy = false }
+            val delegate =
+                ChatMessageEditDelegate(
+                    transport = transport,
+                    transcript =
+                        ChatTranscriptEditor(
+                            repo = ChatPersistenceRepository(FakeChatMessageDao()),
+                            ioDispatcher = Dispatchers.Unconfined,
+                            applyCut = { anchor, _ -> cuts += anchor },
+                        ),
+                    snapshot = {
+                        EditSnapshot("s", "s", listOf(loose), busy = busy, pendingSendIds = setOf(loose.id))
+                    },
+                    notice = { it.name },
+                    settleTimeoutMs = 60L,
+                    settlePollMs = 10L,
+                    resolveRowId = { _, _ -> 77L },
+                )
+
+            val answer =
+                launch {
+                    while (!delegate.handles("submit")) yield()
+                    assertTrue(
+                        delegate.completeRequest(
+                            "submit",
+                            mapOf("status" to "streaming", "user_row_id" to 88L),
+                        ),
+                    )
+                }
+            val outcome = delegate.edit(loose, "new")
+            answer.join()
+
+            assertEquals(EditOutcome.Sent, outcome)
+            assertEquals(1, transport.interrupts)
+            assertEquals(1, transport.sends)
+            assertEquals("new", cuts.single().content)
+            assertEquals(88L, cuts.single().serverRowId)
+        }
+
+    @Test
     fun `an unsettled turn refuses the rewrite and sends nothing`() =
         runBlocking {
             val transport = FakeTransport()
-            val cuts = mutableListOf<String>()
+            val cuts = mutableListOf<ChatMessage>()
             val delegate =
                 ChatMessageEditDelegate(
                     transport = transport,

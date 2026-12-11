@@ -26,6 +26,6 @@ class TruncatingRewindPrompt(
 internal fun RewindAck?.toSubmit(): RewindSubmit =
     when {
         this == null -> RewindSubmit.Unanswered
-        accepted -> RewindSubmit.Accepted
+        accepted -> RewindSubmit.Accepted(userRowId)
         else -> RewindSubmit.Refused(notice)
     }

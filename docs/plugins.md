@@ -1,7 +1,7 @@
 # In-app plugin system
 
-Hermes Mobile can be extended from inside the app with plugins. A plugin adds drawer screens and
-slash commands without touching `ScreenRegistry`, `Navigation.kt` or the chat view model.
+Hermes Mobile can be extended from inside the app with plugins. A plugin adds drawer screens, slash
+commands and chat actions without touching `ScreenRegistry`, `Navigation.kt` or the chat view model.
 
 This is not the **Plugins** screen. That screen manages Hermes *Agent* plugins on the server. The
 plugins described here run in the Android app.
@@ -12,10 +12,13 @@ plugins described here run in the Android app.
 | --- | --- | --- |
 | `PluginScreen` | Drawer, under the **App plugins** header | In the app |
 | `PluginSlashCommand` | Composer suggestions and `/name args` | In the app, nothing is sent to the gateway |
+| `PluginChatAction` | The action row of a user bubble in the live transcript | In the app; the host performs the rewrite |
 
-Chat-transcript actions (`PluginChatAction`) are planned, not shipped. The design is in
-[`plans/edit-message-plugin.md`](plans/edit-message-plugin.md); this page documents the API that
-exists today.
+Chat actions are hosted by the chat screen: the plugin owns the icon, label, predicate and sheet,
+and the host owns the dangerous operation. A just-sent message may not carry a gateway row id yet
+(the session authority persists the client `submission_id` instead of returning `user_row_id`), so
+`PluginChatMessage.rowId` can be null while `canEdit` is true — the host resolves the id on commit.
+The design is in [`plans/edit-message-plugin.md`](plans/edit-message-plugin.md).
 
 ## Writing a plugin
 

@@ -27,10 +27,14 @@ interface RewindTransport {
         onSent: ((String) -> Unit)? = null,
     ): String
 
-    /** A plain prompt, sent after an applied rewind on the authority route. */
+    /**
+     * A plain prompt, sent after an applied rewind on the authority route. [submissionId] binds the
+     * row it writes to the local bubble, so the replacement stays addressable for the next edit.
+     */
     fun sendPrompt(
         sessionId: String,
         text: String,
+        submissionId: String? = null,
         onSent: ((String) -> Unit)? = null,
     ): String
 

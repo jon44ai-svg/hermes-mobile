@@ -57,6 +57,42 @@ class RewindCutTest {
     }
 
     @Test
+    fun `a rewrite takes the replacement row id`() {
+        val anchor =
+            ChatMessage(
+                id = "u1",
+                role = MessageRole.USER,
+                content = "old",
+                restId = "rest-s-7",
+                serverRowId = 7,
+            )
+
+        val plan = planCut("u1", "edited", listOf(anchor), replacementRowId = 42)
+
+        assertEquals(42L, plan?.anchor?.serverRowId)
+        assertNull(plan?.anchor?.restId)
+        assertEquals("edited", plan?.anchor?.content)
+    }
+
+    @Test
+    fun `an unnamed replacement clears the archived identity`() {
+        val anchor =
+            ChatMessage(
+                id = "u1",
+                role = MessageRole.USER,
+                content = "old",
+                restId = "rest-s-7",
+                serverRowId = 7,
+            )
+
+        val plan = planCut("u1", "edited", listOf(anchor), replacementRowId = null)
+
+        assertNull(plan?.anchor?.serverRowId)
+        assertNull(plan?.anchor?.restId)
+        assertEquals("u1", plan?.anchor?.submissionId)
+    }
+
+    @Test
     fun `an ack that lands before the sender waits is still delivered`() =
         runBlocking {
             val acks = RewindAcks()

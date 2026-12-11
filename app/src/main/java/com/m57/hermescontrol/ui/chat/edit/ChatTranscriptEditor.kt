@@ -11,17 +11,35 @@ import kotlinx.coroutines.CoroutineDispatcher
 internal data class CutPlan(
     val kept: List<ChatMessage>,
     val dropped: List<ChatMessage>,
+    /** The anchor as it should be rendered and persisted after the rewrite. */
+    val anchor: ChatMessage,
 )
 
+/**
+ * [replacementRowId] is the row the gateway wrote for the new text. The anchor of a rewrite is a new
+ * row server-side, so keeping the old id would target an archived row on the next edit. When the
+ * transport did not name it, the old identity is cleared and [ChatMessage.id] stays the key the
+ * submission-id lookup can resolve.
+ */
 internal fun planCut(
     anchorId: String,
     newText: String,
     messages: List<ChatMessage>,
+    replacementRowId: Long? = null,
 ): CutPlan? {
     val index = messages.indexOfFirst { it.id == anchorId }
     if (index < 0) return null
-    val kept = messages.take(index) + messages[index].copy(content = newText)
-    return CutPlan(kept = kept, dropped = messages.drop(index + 1))
+    val anchor = messages[index]
+    // The canonical id the anchor carried points at the row the gateway just archived, so it must not
+    // survive the cut: the replacement row is re-identified by its id (or submission id) instead.
+    val rewritten =
+        anchor.copy(
+            content = newText,
+            serverRowId = replacementRowId,
+            restId = null,
+            submissionId = if (replacementRowId == null) anchor.id else anchor.submissionId,
+        )
+    return CutPlan(kept = messages.take(index) + rewritten, dropped = messages.drop(index + 1), anchor = rewritten)
 }
 
 /**
@@ -31,8 +49,8 @@ internal fun planCut(
 class ChatTranscriptEditor(
     private val repo: com.m57.hermescontrol.ui.chat.ChatPersistenceRepository,
     private val ioDispatcher: CoroutineDispatcher,
-    /** Applies the cut to the UI state: `(anchorId, newText, droppedIds)`. */
-    private val applyCut: (anchorId: String, newText: String, droppedIds: List<String>) -> Unit,
+    /** Applies the cut to the UI state: `(rewritten anchor, dropped ids)`. */
+    private val applyCut: (anchor: ChatMessage, droppedIds: List<String>) -> Unit,
 ) {
     /** Returns how many messages were removed after [anchor]. */
     suspend fun replaceFrom(
@@ -40,12 +58,13 @@ class ChatTranscriptEditor(
         newText: String,
         messages: List<ChatMessage>,
         sessionId: String,
+        replacementRowId: Long? = null,
     ): Int {
-        val plan = planCut(anchor.id, newText, messages) ?: return 0
+        val plan = planCut(anchor.id, newText, messages, replacementRowId) ?: return 0
         kotlinx.coroutines.withContext(ioDispatcher) {
             repo.replaceCanonicalHistory(sessionId, plan.kept)
         }
-        applyCut(anchor.id, newText, plan.dropped.map { it.id })
+        applyCut(plan.anchor, plan.dropped.map { it.id })
         return plan.dropped.size
     }
 }
