@@ -2,6 +2,7 @@ package com.m57.hermescontrol
 
 import android.app.Application
 import android.os.Build
+import android.util.Log
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -26,6 +27,7 @@ import com.m57.hermescontrol.notification.NotificationEnrollmentCleanup
 import com.m57.hermescontrol.notification.TurnCorrelationTracker
 import com.m57.hermescontrol.notification.startCronBackgroundAlerts
 import com.m57.hermescontrol.notification.startDetachedReplyAlerts
+import com.m57.hermescontrol.plugin.BuiltInPlugins
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.SHARE_INBOX_DIRECTORY
 import com.m57.hermescontrol.shortcuts.LauncherShortcuts
@@ -55,6 +57,7 @@ class HermesControlApp :
         ProfileLock.init(this)
         AuthManager.init(this)
         AgentDisplayName.init(this)
+        BuiltInPlugins.registerAll { Log.w("HermesPlugins", it) }
         ComposerDraftStore.get(this)
         LauncherShortcuts.initialize(this, appScope)
         NetworkMonitor.init(this)
