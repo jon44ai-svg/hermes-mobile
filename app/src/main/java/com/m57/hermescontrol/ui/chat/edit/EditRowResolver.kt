@@ -5,6 +5,9 @@ import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.canonicalRestId
 import kotlinx.coroutines.delay
 
+/** The REST role of a real user turn (display-only markers also ride as user rows). */
+private const val USER_ROLE = "user"
+
 /**
  * The durable gateway row id an edit targets: the receipt's id, or the one encoded in the canonical
  * `rest-<session>-<row>` id. A message that has neither is not addressable yet.
@@ -88,9 +91,5 @@ internal class EditRowResolver(
             return rowId
         }
         return null
-    }
-
-    private companion object {
-        const val USER_ROLE = "user"
     }
 }
