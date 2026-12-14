@@ -71,6 +71,13 @@ drawer entry that lists the gateway's managed files. Each row has two actions:
 - **Save** — MediaStore `Downloads/Hermes` on API 29+, a SAF create-document picker on API 26-28.
 - **Share** — `ACTION_SEND` over a `FileProvider` cache URI.
 
+**Fuzzy search.** A search bar above the listing filters the current directory client-side by file
+name or full path: a case-insensitive substring match, falling back to an in-order character
+subsequence (`fuzzyMatch` in `FileShareScreen.kt`). The `..` row is hidden while a query is active,
+a no-match state offers to clear the search, and pull-to-refresh clears the filter before reloading.
+It is deliberately a client-side filter over the already-loaded listing — the gateway only serves
+per-directory listings, so the search covers the visible folder, not the whole tree.
+
 Bytes are streamed by `GatewayFileClient.fetch` into `cacheDir/shared_files/` and handed to
 `MediaExportHelper`, so no whole-file `ByteArray` is ever allocated. That differs from the built-in
 Files screen, which opens files through the base64 `GET /api/files/read` response.
