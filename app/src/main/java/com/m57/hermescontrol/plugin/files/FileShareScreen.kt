@@ -81,7 +81,10 @@ private fun cachedFilesDir(context: Context): File = File(context.cacheDir, "sha
  * [text], or when every query character appears in [text] in order (subsequence). A blank query
  * matches everything. Matching is case-insensitive.
  */
-internal fun fuzzyMatch(query: String, text: String): Boolean {
+internal fun fuzzyMatch(
+    query: String,
+    text: String,
+): Boolean {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return true
     val t = text.lowercase()
@@ -98,8 +101,11 @@ internal fun fuzzyMatch(query: String, text: String): Boolean {
 
 /** Filters a listing by [query] against both file name and full path, keeping the given order. */
 internal fun List<ManagedFileEntry>.filterByFuzzyQuery(query: String): List<ManagedFileEntry> =
-    if (query.isBlank()) this
-    else filter { entry -> fuzzyMatch(query, entry.name) || fuzzyMatch(query, entry.path) }
+    if (query.isBlank()) {
+        this
+    } else {
+        filter { entry -> fuzzyMatch(query, entry.name) || fuzzyMatch(query, entry.path) }
+    }
 
 @Composable
 internal fun FileShareScreen(scope: PluginScreenScope) {

@@ -7,8 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FileShareSearchTest {
-    private fun entry(name: String, path: String): ManagedFileEntry =
-        ManagedFileEntry(name = name, path = path)
+    private fun entry(
+        name: String,
+        path: String,
+    ): ManagedFileEntry = ManagedFileEntry(name = name, path = path)
 
     @Test
     fun `blank query matches everything`() {
