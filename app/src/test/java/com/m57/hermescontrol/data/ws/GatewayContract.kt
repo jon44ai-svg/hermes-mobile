@@ -148,10 +148,16 @@ object GatewayContract {
     ): List<String> {
         if (method !in methods) return listOf("$method is not a contract method")
         val candidateSchemas = paramsSchemas(method)
+        // A method can have a legacy and a canonical schema with different keys (prompt.submit).
+        // The client declares the union and RpcChannel strips what a route refuses, so a field the
+        // client carries is legitimate when any route's schema accepts it.
+        val allProperties =
+            candidateSchemas
+                .flatMap { schema -> schema["properties"]?.jsonObject?.keys.orEmpty() }
+                .toSet()
         var firstProblems: List<String>? = null
         for (schema in candidateSchemas) {
             val propertiesObj = schema["properties"]?.jsonObject ?: JsonObject(emptyMap())
-            val properties = propertiesObj.keys
             val required =
                 schema["required"]
                     ?.jsonArray
@@ -164,9 +170,9 @@ object GatewayContract {
 
             for (i in 0 until descriptor.elementsCount) {
                 val name = descriptor.getElementName(i)
-                if (name !in properties) {
+                if (name !in allProperties) {
                     problems +=
-                        "$method: unknown param '$name' (backend forbids extra keys; allowed: ${properties.sorted()})"
+                        "$method: unknown param '$name' (backend forbids extra keys; allowed: ${allProperties.sorted()})"
                 }
             }
 
@@ -236,5 +242,8 @@ object GatewayContractAllowlist {
             "vault.unlock.respond" to LEGACY,
             "vault.code.respond" to LEGACY,
             "vault.save_login.respond" to LEGACY,
+            "session.rewind" to
+                "client-side rewind; RpcChannel rewrites it to session.mutate on the authority " +
+                "route and it is never sent on the legacy route",
         )
 }
