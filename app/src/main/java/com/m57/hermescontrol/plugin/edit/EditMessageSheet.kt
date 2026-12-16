@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +30,8 @@ import com.m57.hermescontrol.R
 import com.m57.hermescontrol.plugin.PluginChatActionScope
 import com.m57.hermescontrol.plugin.PluginRewindImpact
 import com.m57.hermescontrol.plugin.PluginRewindOutcome
+import com.m57.hermescontrol.ui.common.ExpressiveButton
+import com.m57.hermescontrol.ui.common.ExpressiveTextButton
 import kotlinx.coroutines.launch
 
 /**
@@ -85,14 +85,14 @@ fun EditMessageSheet(scope: PluginChatActionScope) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(
+            ExpressiveTextButton(
                 onClick = scope.close,
                 enabled = !sending,
             ) {
                 Text(stringResource(R.string.plugin_edit_message_cancel))
             }
             Spacer(Modifier.width(8.dp))
-            Button(
+            ExpressiveButton(
                 enabled = !sending && text.isNotBlank(),
                 onClick = {
                     coroutineScope.launch {
