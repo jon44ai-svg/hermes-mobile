@@ -1619,6 +1619,10 @@
     <string name="chat_edit_busy">The reply could not be stopped in time. Try again.</string>
     <string name="chat_edit_unsupported">This gateway cannot rewrite history.</string>
     <string name="chat_edit_no_answer">The gateway did not answer. Nothing was changed.</string>
+    <string name="plugin_files_search_hint">Search files by name or path…</string>
+    <string name="plugin_files_search_empty_title">No matching files</string>
+    <string name="plugin_files_search_empty_desc">Adjust the search or clear it to see the whole folder.</string>
+    <string name="plugin_files_search_clear">Clear search</string>
     <string name="plugin_files_error_forbidden">Access to this file is blocked</string>
     <string name="plugin_files_error_too_large">File is too large to download</string>
     <string name="plugin_files_error_unauthorized">Sign-in expired. Try again.</string>

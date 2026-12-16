@@ -53,6 +53,7 @@ import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.plugin.PluginScreenScope
 import com.m57.hermescontrol.ui.chat.MediaExportHelper
 import com.m57.hermescontrol.ui.chat.MediaSaveStrategy
+import com.m57.hermescontrol.ui.chat.components.CompactSearchInput
 import com.m57.hermescontrol.ui.chat.mediaSaveStrategy
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -75,6 +76,37 @@ private val itemSpacing = Arrangement.spacedBy(8.dp)
 /** Where [com.m57.hermescontrol.data.remote.GatewayFileClient.fetch] streams the bytes before export. */
 private fun cachedFilesDir(context: Context): File = File(context.cacheDir, "shared_files")
 
+/**
+ * Reports whether [text] fuzzy-matches [query]: true when the lowercased query is a substring of
+ * [text], or when every query character appears in [text] in order (subsequence). A blank query
+ * matches everything. Matching is case-insensitive.
+ */
+internal fun fuzzyMatch(
+    query: String,
+    text: String,
+): Boolean {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return true
+    val t = text.lowercase()
+    if (t.contains(q)) return true
+    var qi = 0
+    for (c in t) {
+        if (c == q[qi]) {
+            qi += 1
+            if (qi == q.length) return true
+        }
+    }
+    return false
+}
+
+/** Filters a listing by [query] against both file name and full path, keeping the given order. */
+internal fun List<ManagedFileEntry>.filterByFuzzyQuery(query: String): List<ManagedFileEntry> =
+    if (query.isBlank()) {
+        this
+    } else {
+        filter { entry -> fuzzyMatch(query, entry.name) || fuzzyMatch(query, entry.path) }
+    }
+
 @Composable
 internal fun FileShareScreen(scope: PluginScreenScope) {
     val context = LocalContext.current
@@ -86,6 +118,7 @@ internal fun FileShareScreen(scope: PluginScreenScope) {
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
     var pendingSave by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val saveSuccess = stringResource(R.string.plugin_files_saved)
     val saveFailed = stringResource(R.string.plugin_files_save_failed)
@@ -199,53 +232,81 @@ internal fun FileShareScreen(scope: PluginScreenScope) {
         title = { Text(stringResource(R.string.plugin_files_screen_title)) },
         navigationIcon = NavIcon.Menu(scope.openDrawer),
         isRefreshing = state.isLoading,
-        onRefresh = viewModel::refresh,
+        onRefresh = {
+            // A pull-to-refresh also clears the filter so the whole directory reloads honestly.
+            searchQuery = ""
+            viewModel.refresh()
+        },
     ) { _ ->
-        when {
-            state.isLoading && state.entries.isEmpty() -> {
-                SkeletonListState()
-            }
+        val visibleEntries = state.entries.filterByFuzzyQuery(searchQuery)
+        val searchActive = searchQuery.isNotBlank()
+        val noMatches = searchActive && visibleEntries.isEmpty() && state.entries.isNotEmpty()
+        Column(modifier = Modifier.fillMaxSize()) {
+            CompactSearchInput(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
+                isError = noMatches,
+                placeholder = stringResource(R.string.plugin_files_search_hint),
+            )
+            when {
+                state.isLoading && state.entries.isEmpty() -> {
+                    SkeletonListState()
+                }
 
-            state.errorMessage != null && state.entries.isEmpty() -> {
-                ErrorState(message = state.errorMessage ?: "", onRetry = viewModel::refresh)
-            }
+                state.errorMessage != null && state.entries.isEmpty() -> {
+                    ErrorState(message = state.errorMessage ?: "", onRetry = viewModel::refresh)
+                }
 
-            state.entries.isEmpty() -> {
-                EmptyState(
-                    title = stringResource(R.string.plugin_files_empty_title),
-                    subtitle = stringResource(R.string.plugin_files_empty_desc),
-                    onAction = viewModel::refresh,
-                    actionLabel = stringResource(R.string.content_desc_refresh),
-                )
-            }
+                noMatches -> {
+                    EmptyState(
+                        title = stringResource(R.string.plugin_files_search_empty_title),
+                        subtitle = stringResource(R.string.plugin_files_search_empty_desc),
+                        onAction = { searchQuery = "" },
+                        actionLabel = stringResource(R.string.plugin_files_search_clear),
+                    )
+                }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = contentPadding,
-                    verticalArrangement = itemSpacing,
-                ) {
-                    if (state.parentPath != null) {
-                        item(key = "up") {
+                state.entries.isEmpty() -> {
+                    EmptyState(
+                        title = stringResource(R.string.plugin_files_empty_title),
+                        subtitle = stringResource(R.string.plugin_files_empty_desc),
+                        onAction = viewModel::refresh,
+                        actionLabel = stringResource(R.string.content_desc_refresh),
+                    )
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                        verticalArrangement = itemSpacing,
+                    ) {
+                        if (state.parentPath != null && !searchActive) {
+                            item(key = "up") {
+                                FileShareRow(
+                                    icon = Icons.Filled.ArrowUpward,
+                                    name = "..",
+                                    subtitle = stringResource(R.string.files_action_up),
+                                    isBusy = false,
+                                    onOpen = viewModel::navigateUp,
+                                )
+                            }
+                        }
+                        items(items = visibleEntries, key = { it.path }) { entry ->
                             FileShareRow(
-                                icon = Icons.Filled.ArrowUpward,
-                                name = "..",
-                                subtitle = stringResource(R.string.files_action_up),
-                                isBusy = false,
-                                onOpen = viewModel::navigateUp,
+                                icon = fileIcon(entry),
+                                name = entry.name,
+                                subtitle = fileSubtitle(entry),
+                                isBusy = state.openingPath == entry.path,
+                                onOpen = { if (entry.isDirectory) viewModel.navigateTo(entry) },
+                                onSave = { onSave(entry) },
+                                onShare = { onShare(entry) },
                             )
                         }
-                    }
-                    items(items = state.entries, key = { it.path }) { entry ->
-                        FileShareRow(
-                            icon = fileIcon(entry),
-                            name = entry.name,
-                            subtitle = fileSubtitle(entry),
-                            isBusy = state.openingPath == entry.path,
-                            onOpen = { if (entry.isDirectory) viewModel.navigateTo(entry) },
-                            onSave = { onSave(entry) },
-                            onShare = { onShare(entry) },
-                        )
                     }
                 }
             }
