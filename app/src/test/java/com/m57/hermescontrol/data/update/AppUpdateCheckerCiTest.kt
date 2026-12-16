@@ -100,9 +100,7 @@ class AppUpdateCheckerCiTest {
             assertTrue(failure is IOException)
         }
 
-    private fun releaseJson(
-        body: String = MANIFEST_BODY,
-    ): String =
+    private fun releaseJson(body: String = MANIFEST_BODY): String =
         """
         {
           "tag_name": "ci-latest",
