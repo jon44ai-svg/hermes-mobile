@@ -1,0 +1,31 @@
+name: Open CI APK PR
+
+on:
+  push:
+    branches: [chore/open-ci-apk-pr]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Open the pull request once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          EXISTING=$(gh pr list --repo "$GH_REPO" --head feat/ci-apk-auto-updates --base main --json number --jq '.[0].number // ""')
+          if [ -n "$EXISTING" ]; then
+            echo "PR #$EXISTING already exists"
+            exit 0
+          fi
+          gh pr create --repo "$GH_REPO" --base main --head feat/ci-apk-auto-updates \
+            --title "feat(update): auto-update debug builds from the latest CI branch APK" \
+            --body-file .github/pr-body-ci-apk.md
