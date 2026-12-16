@@ -395,16 +395,20 @@ internal class RpcChannel(
                     withoutUnusedAttachments
                 }
             }
+            // The authority refuses the truncate keys (4001): there a rewind is
+            // session.mutate{operation:"rewind"} followed by a plain submit.
+            val authorityParams =
+                withoutUnusedAttachments.filterKeys { it !in REWIND_PARAM_KEYS }.let(::JsonObject)
             val existingSubmissionId =
-                (withoutUnusedAttachments["submission_id"] as? JsonPrimitive)
+                (authorityParams["submission_id"] as? JsonPrimitive)
                     ?.takeIf { it.isString }
                     ?.content
                     ?.takeIf { it.isNotBlank() }
-            return if (existingSubmissionId != null || "input_id" in withoutUnusedAttachments) {
-                withoutUnusedAttachments
+            return if (existingSubmissionId != null || "input_id" in authorityParams) {
+                authorityParams
             } else {
                 JsonObject(
-                    withoutUnusedAttachments + ("submission_id" to JsonPrimitive(UUID.randomUUID().toString())),
+                    authorityParams + ("submission_id" to JsonPrimitive(UUID.randomUUID().toString())),
                 )
             }
         }
@@ -734,6 +738,17 @@ internal class RpcChannel(
         emitEvent(event)
     }
 }
+
+/** Params a rewind adds to prompt.submit; the authority refuses them (4001). */
+private val REWIND_PARAM_KEYS =
+    setOf(
+        "truncate_before_row_id",
+        "truncate_before_message_id",
+        "confirm_truncate",
+        "confirm_empty_truncate",
+        "confirm_deep_truncate",
+        "rebind_survivor_row_ids",
+    )
 
 /** Legacy methods the session authority serves as `session.mutate`. */
 private fun isMutationMethod(method: String) =
