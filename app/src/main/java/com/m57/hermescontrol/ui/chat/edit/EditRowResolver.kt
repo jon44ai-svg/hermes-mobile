@@ -12,8 +12,7 @@ private const val USER_ROLE = "user"
  * The durable gateway row id an edit targets: the receipt's id, or the one encoded in the canonical
  * `rest-<session>-<row>` id. A message that has neither is not addressable yet.
  */
-internal fun ChatMessage.durableRowId(): Long? =
-    serverRowId ?: canonicalRestId?.substringAfterLast('-')?.toLongOrNull()
+internal fun ChatMessage.durableRowId(): Long? = serverRowId ?: canonicalRestId?.substringAfterLast('-')?.toLongOrNull()
 
 /**
  * The live copy of [anchor]. The transcript merge keeps the local id and aliases the server identity
