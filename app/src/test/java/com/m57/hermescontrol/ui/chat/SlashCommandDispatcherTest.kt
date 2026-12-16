@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SlashCommandDispatcherTest {
@@ -189,5 +190,31 @@ class SlashCommandDispatcherTest {
         expected: SlashResult,
     ) {
         assertEquals(input, expected, dispatcher.dispatch(input))
+    }
+
+    @Test
+    fun `plugin commands route to Plugin with trimmed arguments`() {
+        val withPlugins = SlashCommandDispatcher { it == "/echo" }
+
+        assertEquals(SlashResult.Plugin("/echo", "hi there"), withPlugins.dispatch("/echo  hi there "))
+        assertEquals(SlashResult.Plugin("/echo", ""), withPlugins.dispatch("/ECHO"))
+        assertEquals(SlashResult.RpcDispatch, withPlugins.dispatch("/other"))
+    }
+
+    @Test
+    fun `built in commands win over plugin commands`() {
+        val greedy = SlashCommandDispatcher { true }
+
+        assertEquals(SlashResult.Stop, greedy.dispatch("/stop"))
+    }
+
+    @Test
+    fun `every reserved client command is answered before plugin lookup`() {
+        val greedy = SlashCommandDispatcher { true }
+
+        SlashCommandDispatcher.CLIENT_COMMANDS.forEach {
+            assertTrue("$it must not reach plugins", greedy.dispatch(it) !is SlashResult.Plugin)
+            assertTrue("$it must not be forwarded", greedy.dispatch(it) != SlashResult.RpcDispatch)
+        }
     }
 }

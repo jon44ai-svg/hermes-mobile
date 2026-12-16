@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
+import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
 import com.m57.hermescontrol.ui.chat.canOptimizePhoto
 import com.m57.hermescontrol.ui.common.BotAvatar
@@ -261,10 +263,12 @@ fun ChatInputBar(
                     // TUI-only commands that don't function on mobile (issue #574).
                     // Single source of truth: CommandBlocklist.UNSUPPORTED, which is
                     // also enforced at dispatch time (issue #576, deliverable #3).
+                    val pluginsState by PluginRegistry.plugins.collectAsState()
                     val commandNames =
                         (
                             CommandBlocklist.visibleCatalogCommands(commandCatalog) +
-                                listOf("/btw", "/queue", "/fork", "/model", "/new", "/stop", "/pet", "/hatch")
+                                listOf("/btw", "/queue", "/fork", "/model", "/new", "/stop", "/pet", "/hatch") +
+                                PluginRegistry.commandNames(pluginsState)
                         ).distinct()
                             .filterNot(CommandBlocklist::contains)
 

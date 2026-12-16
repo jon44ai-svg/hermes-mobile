@@ -93,6 +93,9 @@ import com.m57.hermescontrol.notification.RequestNoticeCoordinator
 import com.m57.hermescontrol.notification.captureTurnBoundary
 import com.m57.hermescontrol.notification.correlationScopeId
 import com.m57.hermescontrol.notification.replyNotificationScopeId
+import com.m57.hermescontrol.plugin.PluginCommandInvocation
+import com.m57.hermescontrol.plugin.PluginCommandResult
+import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.IncomingShare
 import com.m57.hermescontrol.share.describeFailedShares
@@ -1011,7 +1014,7 @@ class ChatViewModel(
     // ── Session persistence ──────────────────────────────────────────────
     private val repo: ChatPersistenceRepository = repo
     private val slashUsageStore: SlashUsageStore = slashUsageStore
-    private val slashDispatcher = SlashCommandDispatcher()
+    private val slashDispatcher = SlashCommandDispatcher(PluginRegistry::hasCommand)
 
     /**
      * Progress popup for `/update` from chat (issue #862). The backend `/update`
@@ -5179,6 +5182,21 @@ class ChatViewModel(
             is SlashResult.RpcDispatch -> {
                 dispatchViaRpc(command)
             }
+
+            is SlashResult.Plugin -> {
+                runPluginCommand(result)
+            }
+        }
+    }
+
+    /** Runs a plugin's slash command on the device and shows its outcome as local feedback. */
+    private fun runPluginCommand(result: SlashResult.Plugin) {
+        viewModelScope.launch {
+            when (val outcome = PluginRegistry.execute(result.name, PluginCommandInvocation(result.args))) {
+                is PluginCommandResult.Reply -> addAssistantMessage(outcome.text)
+                is PluginCommandResult.Failed -> addAssistantMessage(outcome.message)
+                PluginCommandResult.Handled -> Unit
+            }
         }
     }
 
@@ -6350,6 +6368,7 @@ class ChatViewModel(
             is SlashResult.QueueManage,
             is SlashResult.Pet,
             is SlashResult.Hatch,
+            is SlashResult.Plugin,
             -> false
 
             else -> true

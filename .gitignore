@@ -18,6 +18,7 @@ local.properties
 
 ktlint
 .hermes/plans/
+.codegraph/
 
 # Local workspace artifacts and logs
 *.py

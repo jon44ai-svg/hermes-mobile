@@ -36,6 +36,7 @@ import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.applock.PrivateExposedDropdownMenu
 import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.ui.common.HermesTooltip
 import com.m57.hermescontrol.ui.settings.VAULT_IDENTIFIER_TYPES
 import com.m57.hermescontrol.ui.settings.VaultEditDraft
 import com.m57.hermescontrol.ui.settings.VaultEditError
@@ -352,18 +353,21 @@ private fun SecretField(
                 null
             } else {
                 {
-                    IconButton(onClick = { visible = !visible }) {
-                        Icon(
-                            imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription =
-                                stringResource(
-                                    if (visible) {
-                                        R.string.auth_add_gateway_hide_password
-                                    } else {
-                                        R.string.auth_add_gateway_show_password
-                                    },
-                                ),
+                    val visibilityLabel =
+                        stringResource(
+                            if (visible) {
+                                R.string.auth_add_gateway_hide_password
+                            } else {
+                                R.string.auth_add_gateway_show_password
+                            },
                         )
+                    HermesTooltip(visibilityLabel) {
+                        IconButton(onClick = { visible = !visible }) {
+                            Icon(
+                                imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = visibilityLabel,
+                            )
+                        }
                     }
                 }
             },

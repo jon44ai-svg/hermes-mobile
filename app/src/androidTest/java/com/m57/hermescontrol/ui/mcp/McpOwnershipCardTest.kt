@@ -26,7 +26,8 @@ class McpOwnershipCardTest {
     fun pluginRowExplainsOwnershipAndDisablesMutations() {
         showServer("plugin", "security")
         composeRule.onNodeWithText("From plugin security · Read-only", useUnmergedTree = true).assertExists()
-        composeRule.onNode(isToggleable()).assertIsNotEnabled()
+        // #2015 lets plugin-backed servers be enabled/disabled; the mutations below stay locked.
+        composeRule.onNode(isToggleable()).assertIsEnabled()
         composeRule.onNodeWithContentDescription("Delete").assertIsNotEnabled()
         composeRule.onNodeWithText("Authorize").assertIsNotEnabled()
         composeRule.onNodeWithText("Test").assertIsEnabled()

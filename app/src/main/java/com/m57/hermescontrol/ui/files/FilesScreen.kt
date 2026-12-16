@@ -458,7 +458,7 @@ private fun CreateDirDialog(
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-private fun fileIcon(entry: ManagedFileEntry): androidx.compose.ui.graphics.vector.ImageVector =
+internal fun fileIcon(entry: ManagedFileEntry): androidx.compose.ui.graphics.vector.ImageVector =
     when {
         entry.isDirectory -> Icons.Filled.Folder
         entry.mimeType?.startsWith("image/") == true -> Icons.Outlined.Image
@@ -466,7 +466,7 @@ private fun fileIcon(entry: ManagedFileEntry): androidx.compose.ui.graphics.vect
         else -> Icons.Outlined.AttachFile
     }
 
-private fun fileSubtitle(entry: ManagedFileEntry): String {
+internal fun fileSubtitle(entry: ManagedFileEntry): String {
     val size =
         entry.size?.let { bytes ->
             when {

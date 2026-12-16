@@ -27,6 +27,7 @@ import com.m57.hermescontrol.SettingsSecurity
 import com.m57.hermescontrol.SettingsVault
 import com.m57.hermescontrol.SkillsScreen
 import com.m57.hermescontrol.ToolsetDetailKey
+import com.m57.hermescontrol.plugin.PluginScreenKey
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -295,5 +296,13 @@ class ProfileLockTest {
             "/reasoning high -g",
             "/REASONING high GLOBAL",
         ).forEach { assertFalse(it, ProfileLock.allowsSlashCommand(it)) }
+    }
+
+    @Test
+    fun `plugin screens and commands are locked unless allow listed`() {
+        ProfileLock.enable(target, "4826")
+
+        assertFalse(ProfileLock.allows(PluginScreenKey("sample", "hello")))
+        assertFalse(ProfileLock.allowsSlashCommand("/echo hi"))
     }
 }
