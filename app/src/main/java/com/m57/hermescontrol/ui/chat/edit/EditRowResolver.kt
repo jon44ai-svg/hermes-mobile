@@ -55,6 +55,25 @@ internal fun findSubmissionRow(
 }
 
 /**
+ * Last-resort address for gateways that neither return `user_row_id` nor persist a submission id:
+ * the newest active user row whose text equals the bubble's. Row ids are monotonic, so a rewrite's
+ * replacement wins over the archived row it replaced, and display-only markers never match.
+ */
+internal fun findContentRow(
+    page: List<SessionMessage>,
+    content: String,
+): Long? {
+    val wanted = content.trim()
+    if (wanted.isEmpty()) return null
+    return page
+        .asSequence()
+        .filter { it.role?.lowercase() == USER_ROLE && it.display_kind == null }
+        .filter { it.contentText.trim() == wanted }
+        .mapNotNull { it.id?.takeIf { id -> id > 0 }?.toLong() }
+        .maxOrNull()
+}
+
+/**
  * Resolves the row an edit needs without touching the live transcript.
  *
  * A just-sent bubble can be addressable through three exact identities: a known row id, the receipt
@@ -85,7 +104,11 @@ internal class EditRowResolver(
         repeat(attempts) { attempt ->
             if (attempt > 0 && pollMs > 0L) delay(pollMs)
             val page = fetchLatestPage() ?: return@repeat
-            val rowId = findSubmissionRow(page, anchor.id) ?: return@repeat
+            val rowId =
+                findSubmissionRow(page, anchor.id)
+                    ?: anchor.submissionId?.let { findSubmissionRow(page, it) }
+                    ?: findContentRow(page, anchor.content)
+                    ?: return@repeat
             bind(anchor.id, rowId)
             return rowId
         }
