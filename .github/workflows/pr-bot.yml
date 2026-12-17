@@ -1,0 +1,75 @@
+name: PR Bot
+
+# Triage + review for same-repository PRs. Runs on `pull_request` (not
+# `pull_request_target`, which public repos block by default since 2 Dec 2026).
+# Same-repo PRs get a write token from the permissions block below; PRs from
+# other forks are skipped because their token is read-only.
+#
+# Optional AI review: add a repository secret PR_BOT_API_KEY (OpenAI-compatible;
+# repository variables PR_BOT_API_URL and PR_BOT_MODEL override the DeepSeek
+# defaults). Without the secret the bot still labels, checks the template,
+# flags merge conflicts and posts its summary comment.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to review"
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-bot-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-bot:
+    name: PR Bot
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted PR bot scripts (base branch only)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/labeler.yml
+
+      - name: Ensure labeler labels exist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 .github/scripts/pr_bot.py --ensure-labels
+          --repo "${{ github.repository }}"
+          --labeler-file .github/labeler.yml
+
+      - name: Label by changed files and branch name
+        if: github.event_name == 'pull_request'
+        uses: actions/labeler@v7
+        with:
+          dot: true
+          sync-labels: false
+
+      - name: Template, conflicts and AI review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_BOT_API_KEY: ${{ secrets.PR_BOT_API_KEY }}
+          PR_BOT_API_URL: ${{ vars.PR_BOT_API_URL }}
+          PR_BOT_MODEL: ${{ vars.PR_BOT_MODEL }}
+        run: >-
+          python3 .github/scripts/pr_bot.py --review
+          --repo "${{ github.repository }}" --pr "$PR_NUMBER"
