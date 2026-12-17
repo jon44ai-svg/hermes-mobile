@@ -153,6 +153,8 @@ class TopBarIconActionRatchetTest {
                     "Password visibility toggle has contentDescription = null",
                 "ui/settings/components/VaultSection.kt" to
                     "Password visibility toggle has contentDescription = null",
+                "ui/settings/components/VaultEditDialog.kt" to
+                    "Password visibility toggle has a localized contentDescription; tooltip wrapper deferred",
                 "ui/chat/components/VaultPromptCards.kt" to
                     "Password visibility toggles have contentDescription = null",
                 "ui/keys/KeysScreen.kt" to

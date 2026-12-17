@@ -1,0 +1,173 @@
+name: Publish Branch APK
+
+# Fork-scoped auto-update channel: every push to a branch builds the debug
+# `.dev` APK and publishes it as the rolling `ci-latest` prerelease. The app's
+# CI update channel reads that release, compares `version_code`, and installs
+# the newer APK in place (same debug keystore). Upstream is never touched.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'release-version.txt'
+      - '.github/workflows/publish-ci-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Superseded pushes on the same branch cancel their own build, not other branches.
+concurrency:
+  group: publish-ci-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Branch APK
+    if: github.repository == 'jon44ai-svg/hermes-mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
+
+      - name: Compute branch version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '\r\n' < release-version.txt)-ci.${GITHUB_RUN_NUMBER}"
+          CODE=$((100000 + GITHUB_RUN_NUMBER))
+          printf 'version=%s\ncode=%s\n' "$VERSION" "$CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK with CI update channel
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-build-cache \
+            -PversionName="$VERSION" \
+            -PversionCode="$CODE" \
+            -PupdateRepo=jon44ai-svg/hermes-mobile \
+            -PciApkUpdates=true
+
+      - name: Stage APK and update manifest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-release
+          cp app/build/outputs/apk/debug/app-debug.apk ci-release/hermes-mobile-ci.apk
+          python3 - <<'PY' > ci-release/update.json
+          import datetime
+          import json
+          import os
+
+          print(
+              json.dumps(
+                  {
+                      "branch": os.environ["BRANCH"],
+                      "sha": os.environ["SHA"],
+                      "version_name": os.environ["VERSION"],
+                      "version_code": int(os.environ["CODE"]),
+                      "run_id": int(os.environ["RUN_ID"]),
+                      "run_number": int(os.environ["RUN_NUMBER"]),
+                      "published_at": datetime.datetime.now(datetime.timezone.utc).strftime(
+                          "%Y-%m-%dT%H:%M:%SZ"
+                      ),
+                  },
+                  separators=(",", ":"),
+              )
+          )
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-apk-bundle
+          path: |
+            ci-release/hermes-mobile-ci.apk
+            ci-release/update.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish Latest CI APK
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One publisher at a time so an older run cannot overwrite a newer build.
+    concurrency:
+      group: publish-ci-apk-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-apk-bundle
+          path: ci-release
+
+      - name: Decide whether this build is newer
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          NEW_CODE=$(python3 -c 'import json; print(json.load(open("ci-release/update.json"))["version_code"])')
+          EXISTING_BODY=$(gh api "repos/$GH_REPO/releases/tags/ci-latest" --jq .body 2>/dev/null || true)
+          EXISTING_CODE=$(
+            BODY="$EXISTING_BODY" python3 -c \
+              'import json, os; b = os.environ.get("BODY", ""); print(int(json.loads(b).get("version_code", 0)) if b else 0)' \
+              2>/dev/null || echo 0
+          )
+          if [ "$NEW_CODE" -le "$EXISTING_CODE" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Build version_code $NEW_CODE is not newer than published $EXISTING_CODE; leaving ci-latest unchanged."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish rolling ci-latest prerelease
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TITLE="CI APK - latest branch build"
+          if gh release view ci-latest --repo "$GH_REPO" >/dev/null 2>&1; then
+            DRAFT=$(gh release view ci-latest --repo "$GH_REPO" --json isDraft --jq .isDraft)
+            gh release upload ci-latest ci-release/hermes-mobile-ci.apk --repo "$GH_REPO" --clobber
+            gh release edit ci-latest --repo "$GH_REPO" --title "$TITLE" --notes-file ci-release/update.json --prerelease
+            if [ "$DRAFT" = "true" ]; then
+              gh release edit ci-latest --repo "$GH_REPO" --draft=false
+            fi
+          else
+            gh release create ci-latest --repo "$GH_REPO" --target "$TARGET_SHA" \
+              --title "$TITLE" --notes-file ci-release/update.json --prerelease --draft
+            gh release upload ci-latest ci-release/hermes-mobile-ci.apk --repo "$GH_REPO"
+            gh release edit ci-latest --repo "$GH_REPO" --draft=false
+          fi
