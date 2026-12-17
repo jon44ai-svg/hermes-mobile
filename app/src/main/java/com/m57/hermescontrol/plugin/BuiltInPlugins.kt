@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.plugin
 
 import com.m57.hermescontrol.BuildConfig
+import com.m57.hermescontrol.plugin.edit.EditMessagePlugin
 import com.m57.hermescontrol.plugin.files.FileSharePlugin
 import com.m57.hermescontrol.plugin.sample.SamplePlugin
 
@@ -9,6 +10,7 @@ object BuiltInPlugins {
     fun all(): List<HermesPlugin> =
         buildList {
             add(FileSharePlugin)
+            add(EditMessagePlugin)
             if (BuildConfig.DEBUG) add(SamplePlugin)
         }
 

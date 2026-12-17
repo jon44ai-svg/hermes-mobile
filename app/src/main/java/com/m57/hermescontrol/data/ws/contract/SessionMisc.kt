@@ -23,6 +23,23 @@ data class SessionBranchWholeParams(
     @SerialName("name") val name: String? = null,
 )
 
+/**
+ * Client-side rewind: take back the transcript from the user row [targetRowId] and everything after
+ * it, without resubmitting. The legacy route never sees this method — the session authority serves it
+ * as `session.mutate{operation:"rewind"}` (see `SessionMutations` and `RpcChannel.isMutationMethod`).
+ */
+@Serializable
+data class SessionRewindParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("target_message_id") val targetRowId: Long,
+)
+
+/** The `session.mutate` receipt: the revision the applied edit advanced to. */
+@Serializable
+data class SessionRewindResult(
+    val revision: Int? = null,
+)
+
 @Serializable
 data class SessionCompressParams(
     @SerialName("session_id") val sessionId: String,

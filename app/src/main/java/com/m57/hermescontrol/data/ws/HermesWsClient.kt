@@ -602,6 +602,28 @@ object HermesWsClient {
         submissionId: String,
     ): String = transport.sendMessage(sessionId, text, onSent, queued, submissionId = submissionId)
 
+    /**
+     * Whether the session can be rewritten from right now: a legacy gateway always can, the session
+     * authority only once it has told us the session's revision to fence the edit with.
+     */
+    fun canRewind(sessionId: String): Boolean = transport.canRewind(sessionId)
+
+    /** Legacy rewind: one `prompt.submit` that carries the truncation and the replacement text. */
+    fun sendRewindPrompt(
+        sessionId: String,
+        text: String,
+        targetRowId: Long,
+        emptyCut: Boolean,
+        onSent: ((String) -> Unit)? = null,
+    ): String = transport.sendRewindPrompt(sessionId, text, targetRowId, emptyCut, onSent)
+
+    /** Session-authority rewind: `session.mutate{operation:"rewind"}`, then a plain prompt. */
+    fun sendRewind(
+        sessionId: String,
+        targetRowId: Long,
+        onSent: ((String) -> Unit)? = null,
+    ): String = transport.sendRewind(sessionId, targetRowId, onSent)
+
     fun sendMessageWithImages(
         sessionId: String,
         text: String,

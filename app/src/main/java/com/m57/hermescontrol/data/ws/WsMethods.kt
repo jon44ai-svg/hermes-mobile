@@ -39,6 +39,12 @@ object WsMethods {
     /** Canonical (session-authority) revision-fenced session edit: archive, workspace move, ... */
     const val SESSION_MUTATE = "session.mutate"
 
+    /**
+     * Client-side rewind of a session's transcript. Never sent as-is: on a session-authority gateway
+     * `RpcChannel` rewrites it to [SESSION_MUTATE] with `operation = rewind`.
+     */
+    const val SESSION_REWIND = "session.rewind"
+
     /** Re-home a stored session into another workspace folder (replaces cwd + git identity). */
     const val SESSION_WORKSPACE_MOVE = "session.workspace.move"
     const val SESSION_EXPORT = "session.export"

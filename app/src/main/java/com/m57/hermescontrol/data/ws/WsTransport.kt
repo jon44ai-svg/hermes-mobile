@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.ws.contract.PromptImageRef
 import com.m57.hermescontrol.data.ws.contract.PromptSubmitParams
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.SessionCorrectionParams
+import com.m57.hermescontrol.data.ws.contract.SessionRewindParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -649,6 +650,61 @@ internal class WsTransport(
             ),
             onSent = onSent,
         )
+
+    /** Whether the session can be rewritten now; the authority needs a revision before it can fence. */
+    fun canRewind(sessionId: String): Boolean = rpcChannel.canRewind(sessionId)
+
+    /**
+     * Rewinds the session to just before [targetRowId] and submits [text] as the replacement turn.
+     * Legacy route only: the truncation keys ride on `prompt.submit`, which is refused (4001) by a
+     * session authority — there the caller rewinds with [sendRewind] first, then sends plainly.
+     */
+    fun sendRewindPrompt(
+        sessionId: String,
+        text: String,
+        targetRowId: Long,
+        emptyCut: Boolean,
+        onSent: ((String) -> Unit)? = null,
+    ): String =
+        synchronized(outboundLock) {
+            send(
+                rpcChannel.createRequest(
+                    method = RpcMethods.PROMPT_SUBMIT.name,
+                    params =
+                        PromptSubmitParams(
+                            sessionId = sessionId,
+                            text = text,
+                            truncateBeforeRowId = targetRowId,
+                            // Consent is explicit and always given by this caller: the sheet the user
+                            // pressed states what the cut removes.
+                            confirmTruncate = true,
+                            confirmEmptyTruncate = true.takeIf { emptyCut },
+                            confirmDeepTruncate = true,
+                        ).let { rpcChannel.encodeParams(RpcMethods.PROMPT_SUBMIT, it) },
+                ),
+                onSent = onSent,
+            )
+        }
+
+    /** Takes back the transcript from [targetRowId] (session authority; `session.mutate` rewind). */
+    fun sendRewind(
+        sessionId: String,
+        targetRowId: Long,
+        onSent: ((String) -> Unit)? = null,
+    ): String =
+        synchronized(outboundLock) {
+            send(
+                rpcChannel.createRequest(
+                    method = RpcMethods.SESSION_REWIND.name,
+                    params =
+                        SessionRewindParams(
+                            sessionId = sessionId,
+                            targetRowId = targetRowId,
+                        ).let { rpcChannel.encodeParams(RpcMethods.SESSION_REWIND, it) },
+                ),
+                onSent = onSent,
+            )
+        }
 
     internal fun openSocket() {
         // Pin the whole handshake (ticket mint, auth, URL) to one scope so a concurrent

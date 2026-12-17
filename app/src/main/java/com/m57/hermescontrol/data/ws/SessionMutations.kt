@@ -48,6 +48,9 @@ internal class SessionMutations {
         }
     }
 
+    /** Whether a fenced edit can be prepared now: the session's revision has been seen. */
+    fun ready(sessionId: String): Boolean = revisions.containsKey(sessionId)
+
     /** The `session.mutate` params for a legacy edit, or null when its fences are not known yet. */
     fun prepare(
         method: String,
@@ -82,6 +85,15 @@ internal class SessionMutations {
 
                 WsMethods.SESSION_DELETE -> {
                     Triple(params["session_id"], "delete", JsonObject(emptyMap()))
+                }
+
+                WsMethods.SESSION_REWIND -> {
+                    val target = (params["target_message_id"] as? JsonPrimitive)?.longOrNull ?: return null
+                    Triple(
+                        params["session_id"],
+                        "rewind",
+                        JsonObject(mapOf("target_message_id" to JsonPrimitive(target))),
+                    )
                 }
 
                 WsMethods.SESSION_WORKSPACE_MOVE -> {
@@ -137,7 +149,7 @@ internal class SessionMutations {
         val key = "$sessionId|$operation|$payload"
         retained[key]?.let { return it }
         val revision = revisions[sessionId] ?: return null
-        val fenced = operation in setOf("workspace", "compress", "delete", "branch", "model")
+        val fenced = operation in setOf("workspace", "compress", "delete", "branch", "model", "rewind")
         if (fenced && generation == null) return null
         val body =
             buildMap<String, JsonElement> {

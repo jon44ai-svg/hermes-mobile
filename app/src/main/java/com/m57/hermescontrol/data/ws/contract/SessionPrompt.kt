@@ -55,6 +55,17 @@ data class PromptSubmitParams(
     @SerialName("clarify_batch") val clarifyBatch: Boolean? = null,
     val attachments: List<PromptImageRef>? = null,
     @SerialName("submission_id") val submissionId: String? = null,
+    // Rewind (edit / regenerate). The gateway needs `confirm_truncate` AND one durable target;
+    // `truncate_before_row_id` is the one the gateway prefers. The authority route refuses these
+    // keys: there the rewind is `session.mutate{operation:"rewind"}` instead.
+    @SerialName("truncate_before_row_id") val truncateBeforeRowId: Long? = null,
+    @SerialName("truncate_before_message_id") val truncateBeforeMessageId: String? = null,
+    @SerialName("confirm_truncate") val confirmTruncate: Boolean? = null,
+    // Required when the target is the first user turn: the transcript is left empty.
+    @SerialName("confirm_empty_truncate") val confirmEmptyTruncate: Boolean? = null,
+    // Warn-only on this gateway build, sent so an enforcing host does not refuse the cut.
+    @SerialName("confirm_deep_truncate") val confirmDeepTruncate: Boolean? = null,
+    @SerialName("rebind_survivor_row_ids") val rebindSurvivorRowIds: List<Long>? = null,
 )
 
 /** A staged gateway image, bound to this turn only on the session-authority route. */
@@ -82,4 +93,7 @@ data class SessionResumeResult(
 data class PromptSubmitResult(
     val status: String? = null,
     @SerialName("admission_id") val admissionId: String? = null,
+    // The row written for this input (#1285). A rewind writes the replacement row here.
+    @SerialName("user_row_id") val userRowId: Long? = null,
+    @SerialName("survivor_row_id_map") val survivorRowIdMap: Map<String, Long>? = null,
 )

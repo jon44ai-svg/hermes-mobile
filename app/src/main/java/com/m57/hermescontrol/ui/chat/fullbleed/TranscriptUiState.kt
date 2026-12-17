@@ -43,6 +43,8 @@ data class TranscriptUiState(
     val speakingMessageId: String?,
     val preparingSpeechId: String? = null,
     val pendingSendStates: Map<String, PendingSendState> = emptyMap(),
+    /** True when the transcript shows a past slice rather than the live session. */
+    val isHistorical: Boolean = false,
 ) {
     companion object {
         /** Resolve historical versus live mode at the state boundary, not in the screen call. */
@@ -92,10 +94,21 @@ data class TranscriptUiState(
                 speakingMessageId = speakingMessageId,
                 pendingSendStates =
                     if (historical) emptyMap() else chat.pendingSends.associate { it.id to it.state },
+                isHistorical = historical,
             )
         }
     }
 }
+
+/** A per-message action the transcript may offer, already resolved to a plugin's contribution. */
+class BubbleAction(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val label: String,
+    /** Whether this action applies to a message. Evaluated per row by the list. */
+    val appliesTo: (ChatMessage) -> Boolean,
+    /** Opens the host sheet for [ChatMessage]. */
+    val onOpen: (ChatMessage) -> Unit,
+)
 
 /** All effects the transcript can request. The UI never reaches through to [ChatUiState]'s owner. */
 class TranscriptActions(
@@ -116,4 +129,6 @@ class TranscriptActions(
     val onRespondVaultCode: (String) -> Unit,
     val onDismissVaultCode: () -> Unit,
     val onToggleSpeak: (ChatMessage) -> Unit,
+    /** A plugin action a user bubble may offer, or null when no plugin contributes one. */
+    val userBubbleAction: BubbleAction? = null,
 )

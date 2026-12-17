@@ -35,6 +35,9 @@ interface HermesPlugin {
 
     /** Slash commands handled on the device, without a gateway round trip. */
     val slashCommands: List<PluginSlashCommand> get() = emptyList()
+
+    /** Per-user-message actions, shown in the bubble's action row and opened in a sheet. */
+    val chatActions: List<PluginChatAction> get() = emptyList()
 }
 
 /** What a plugin screen's content receives. */
