@@ -2,6 +2,11 @@
 
 Status: **proposed — awaiting approval. No feature code exists yet.**
 
+> **Execution view:** commands and target code files live in
+> [`deck-execution-runbook.md`](deck-execution-runbook.md) and
+> [`deck-plugin-code.md`](deck-plugin-code.md). Where they differ from this document (pending-request
+> model stays in `notification/`, 6 commits, PR base `main`), the runbook wins.
+
 - Target repo: `hermes-mobile` (`com.m57.hermescontrol`)
 - Base: `feat/files-share-plugin` @ `a692dcea` (PR #1, the only branch that ships the in-app
   plugin API today; `origin/main` has no `plugin/` package — verified with `git ls-tree`)
