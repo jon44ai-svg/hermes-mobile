@@ -1,0 +1,55 @@
+name: Sync Upstream
+
+# Keeps fork `main` up to date with Hy4ri/hermes-mobile's `main`.
+# - Fast-forwards when the fork is strictly behind and no workflow file is touched.
+# - Otherwise merges upstream into fork main (merge commit, never force-push).
+# - GITHUB_TOKEN cannot write .github/workflows/. Until a PAT with workflow write
+#   access is stored as the FORK_SYNC_TOKEN secret, upstream edits under
+#   .github/workflows/ are skipped and the fork's own workflows are kept.
+#   Add FORK_SYNC_TOKEN (fine-grained: Contents write + Workflows write, or
+#   classic: repo + workflow scopes) to enable the full sync.
+# - Merge conflicts abort the run and list the files in the job summary.
+
+on:
+  schedule:
+    - cron: '41 */6 * * *' # every 6 hours at :41 UTC (avoid the :00 stampede)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync fork main with upstream
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out fork main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+          persist-credentials: true
+
+      - name: Configure git and add upstream remote
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/Hy4ri/hermes-mobile.git
+
+      - name: Merge upstream main
+        shell: bash
+        env:
+          SYNC_HAS_PAT: ${{ secrets.FORK_SYNC_TOKEN != '' }}
+        run: |
+          args=(--repo . --upstream upstream --branch main --upstream-branch main)
+          if [ "$SYNC_HAS_PAT" != "true" ]; then
+            echo "::notice::FORK_SYNC_TOKEN is not set; upstream .github/workflows edits will be skipped."
+            args+=(--preserve-workflows)
+          fi
+          python3 .github/scripts/sync_upstream.py "${args[@]}"
