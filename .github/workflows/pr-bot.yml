@@ -45,8 +45,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || 'main' }}
           persist-credentials: false
           sparse-checkout: |
-            .github/scripts
-            .github/labeler.yml
+            .github
 
       - name: Ensure labeler labels exist
         env:
