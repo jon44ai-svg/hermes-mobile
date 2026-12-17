@@ -68,7 +68,7 @@ internal fun findContentRow(
     return page
         .asSequence()
         .filter { it.role?.lowercase() == USER_ROLE && it.display_kind == null }
-        .filter { it.contentText.trim() == wanted }
+        .filter { (it.displayContentText ?: it.contentText).trim() == wanted }
         .mapNotNull { it.id?.takeIf { id -> id > 0 }?.toLong() }
         .maxOrNull()
 }
