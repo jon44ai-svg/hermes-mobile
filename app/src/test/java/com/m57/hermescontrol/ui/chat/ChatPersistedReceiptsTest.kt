@@ -167,6 +167,31 @@ class ChatPersistedReceiptsTest {
         assertTrue(result.state.messages.none { it.serverRowId == 5L })
     }
 
+    @Test
+    fun parsesTheTurnsSubmissionIdAndAllUserRows() {
+        val turn =
+            parsePersistedTurn(
+                mapOf(
+                    "persisted_turn" to
+                        mapOf(
+                            "row_ids" to listOf(40, 41, 42),
+                            "complete" to true,
+                            "user_row_id" to 40,
+                            "user_row_ids" to listOf(40, 41L),
+                            "submission_id" to "local-uuid",
+                            "final_assistant_row_id" to 42,
+                        ),
+                ),
+            )
+
+        assertEquals(40L, turn?.userRowId)
+        assertEquals(listOf(40L, 41L), turn?.userRowIds)
+        assertEquals("local-uuid", turn?.submissionId)
+        assertNull(
+            parsePersistedTurn(mapOf("persisted_turn" to mapOf("submission_id" to "   ")))?.submissionId,
+        )
+    }
+
     private fun complete(
         text: String,
         receipt: Map<String, Any?>,

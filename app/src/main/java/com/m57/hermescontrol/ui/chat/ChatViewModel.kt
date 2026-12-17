@@ -1702,7 +1702,7 @@ class ChatViewModel(
                     // Fetch first: once the last receipt is retired, refreshSendReceipts drains the
                     // queue instead of reconciling, and a bubble with no row id stays unreconciled.
                     refreshSendReceipts()
-                    retireReceiptForPersistedTurn(parsePersistedTurn(event.rawPayload))
+                    applyPersistedTurn(parsePersistedTurn(event.rawPayload))
                 }
                 // Buffers cleared before reduce; ViewModel resets them after
                 streamingController.resetStreaming()
@@ -3575,12 +3575,35 @@ class ChatViewModel(
     }
 
     /**
+     * A completed turn names the user row it wrote. On the session authority the ack carries a
+     * submission id, not a row id, so the bubble is bound here by that exact id before the receipt
+     * retires — the one place the gateway states the mapping instead of leaving it to a page read.
+     */
+    private fun applyPersistedTurn(turn: PersistedTurn?) {
+        if (turn == null) return
+        val rowId = turn.userRowId
+        val submissionId = turn.submissionId
+        if (rowId != null && submissionId != null) {
+            val bubble =
+                _uiState.value.messages.firstOrNull {
+                    it.id == submissionId || it.submissionId == submissionId
+                }
+            if (bubble != null && bubble.serverRowId == null) bindUserRowId(bubble.id, rowId)
+        }
+        retireReceiptForPersistedTurn(turn)
+    }
+
+    /**
      * #1285: only a complete receipt proves the whole turn is durable, and only the receipt
-     * already bound to that exact `user_row_id` is retired. Partial or id-less receipts leave
-     * every local row to REST reconciliation; no row is ever inferred from text or position.
+     * already bound to that exact `user_row_id` (or sent under that submission id) is retired.
+     * Partial or id-less receipts leave every local row to REST reconciliation; no row is ever
+     * inferred from text or position.
      */
     private fun retireReceiptForPersistedTurn(turn: PersistedTurn?) {
-        val userRowId = turn?.userRowId?.takeIf { turn.complete } ?: return
+        if (turn?.complete != true) return
+        val userRowId = turn.userRowId
+        val submissionId = turn.submissionId
+        if (userRowId == null && submissionId == null) return
         val sessionId = _uiState.value.currentSessionId ?: return
         val scope = sendScope()
         sendStore
@@ -3588,8 +3611,8 @@ class ChatViewModel(
             .filter {
                 it.scope == scope &&
                     it.sessionId == sessionId &&
-                    it.userRowId == userRowId &&
-                    it.state in setOf(PendingSendState.SENDING, PendingSendState.ACCEPTED, PendingSendState.UNKNOWN)
+                    it.state in setOf(PendingSendState.SENDING, PendingSendState.ACCEPTED, PendingSendState.UNKNOWN) &&
+                    (it.userRowId == userRowId || (submissionId != null && it.id == submissionId))
             }.forEach { removePendingSend(it.id) }
     }
 

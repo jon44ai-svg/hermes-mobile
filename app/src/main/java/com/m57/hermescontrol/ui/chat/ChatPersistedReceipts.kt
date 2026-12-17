@@ -10,6 +10,10 @@ internal data class PersistedTurn(
     val complete: Boolean,
     val userRowId: Long? = null,
     val finalAssistantRowId: Long? = null,
+    /** Every rendered user row of the turn, when the gateway committed all of them. */
+    val userRowIds: List<Long> = emptyList(),
+    /** The client submission the turn ran (session authority only). */
+    val submissionId: String? = null,
 )
 
 /** Decoded JSON numbers may arrive as Int, Long, or Double; booleans and non-positive ids are not ids. */
@@ -22,9 +26,12 @@ internal fun positiveRowId(value: Any?): Long? =
 
 internal fun parsePersistedTurn(payload: Map<*, *>?): PersistedTurn? {
     val raw = payload?.get("persisted_turn") as? Map<*, *> ?: return null
+    val userIds = (raw["user_row_ids"] as? List<*>)?.mapNotNull(::positiveRowId).orEmpty()
     return PersistedTurn(
         complete = raw["complete"] == true,
         userRowId = positiveRowId(raw["user_row_id"]),
         finalAssistantRowId = positiveRowId(raw["final_assistant_row_id"]),
+        userRowIds = userIds,
+        submissionId = (raw["submission_id"] as? String)?.takeIf { it.isNotBlank() },
     )
 }
