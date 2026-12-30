@@ -55,10 +55,19 @@ data class ActiveSessionItem(
     val source: String? = null,
 )
 
+/** One live session row from `session.active_list`, keyed by its stored session id. */
+data class ActiveSessionSummary(
+    val runtimeId: String,
+    val title: String? = null,
+    val source: String? = null,
+    val lastActive: Double? = null,
+)
+
 /**
  * Parsed authoritative snapshot of live sessions.
  */
 data class LiveSessionSnapshot(
     val statusByStoredId: Map<String, SessionLiveStatus> = emptyMap(),
     val storedIdByRuntimeId: Map<String, String> = emptyMap(),
+    val sessionsByStoredId: Map<String, ActiveSessionSummary> = emptyMap(),
 )
