@@ -87,6 +87,54 @@ class EnsureLabelsTest(unittest.TestCase):
         self.assertEqual(len(calls[0][2] or {}), 0)
 
 
+class ConflictLabelTest(unittest.TestCase):
+    def test_add_remove_and_noop(self):
+        calls = []
+
+        def fake_api(method, url, token, data=None):
+            calls.append((method, url))
+            return None
+
+        with mock.patch.object(pr_bot, "api", side_effect=fake_api):
+            self.assertEqual(
+                pr_bot.set_conflict_label("o/r", 5, "t", False, [], dry_run=False), "add"
+            )
+            self.assertEqual(
+                pr_bot.set_conflict_label(
+                    "o/r", 5, "t", True, [{"name": "has-conflicts"}], dry_run=False
+                ),
+                "remove",
+            )
+            self.assertIsNone(pr_bot.set_conflict_label("o/r", 5, "t", None, [], dry_run=False))
+            self.assertEqual(
+                pr_bot.set_conflict_label("o/r", 5, "t", False, [], dry_run=True), "add"
+            )
+        self.assertEqual([c[0] for c in calls], ["POST", "DELETE"])
+
+
+class UpsertCommentTest(unittest.TestCase):
+    def test_updates_existing_bot_comment_by_marker(self):
+        calls = []
+
+        def fake_api(method, url, token, data=None):
+            calls.append((method, url, data))
+            if method == "GET":
+                return [
+                    {
+                        "id": 7,
+                        "body": "<!-- pr-bot --> old",
+                        "user": {"type": "Bot", "login": "github-actions[bot]"},
+                    }
+                ]
+            return {}
+
+        with mock.patch.object(pr_bot, "api", side_effect=fake_api):
+            outcome = pr_bot.upsert_comment("o/r", 9, "<!-- pr-bot --> new", "t", None)
+
+        self.assertEqual(outcome, "updated")
+        self.assertEqual(calls[1][0], "PATCH")
+        self.assertIn("/issues/comments/7", calls[1][1])
+
 
 if __name__ == "__main__":
     unittest.main()
