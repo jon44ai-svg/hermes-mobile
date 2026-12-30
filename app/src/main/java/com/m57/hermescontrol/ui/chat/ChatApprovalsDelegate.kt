@@ -8,6 +8,7 @@ import com.m57.hermescontrol.data.ws.contract.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.TypedRpcSender
 import com.m57.hermescontrol.data.ws.parseApprovalKindFields
+import com.m57.hermescontrol.notification.RequestNoticeCoordinator
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -235,6 +236,7 @@ class ChatApprovalsDelegate(
                         if (denyReason != null) put("reason", denyReason)
                     },
                 )
+                RequestNoticeCoordinator.publishAnswered(serverRequestId)
                 return@launch
             }
             rpc.send(
@@ -247,6 +249,7 @@ class ChatApprovalsDelegate(
                     reason = denyReason,
                 ),
             ) { id -> trackRequest(id, WsMethods.APPROVAL_RESPOND) }
+            if (requestId != null) RequestNoticeCoordinator.publishAnswered(requestId)
             // The queue can hold more pendings — surface the next one.
             replayPendingApproval(sessionId)
         }

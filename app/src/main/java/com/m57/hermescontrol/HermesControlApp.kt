@@ -10,6 +10,7 @@ import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.m57.hermescontrol.data.attention.PendingRequestHub
 import com.m57.hermescontrol.data.local.AgentDisplayName
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.ComposerDraftStore
@@ -65,6 +66,7 @@ class HermesControlApp :
         // Issue #1642: "finished, not opened yet" marks for History.
         SessionAttentionStore.init(this)
         SessionAttentionTracker.start(appScope)
+        PendingRequestHub.start(appScope, this)
         // Reply-notification turn boundaries survive process death (armed before
         // each mobile prompt, consumed by the matching completion).
         TurnCorrelationTracker.attach(this)

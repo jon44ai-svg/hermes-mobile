@@ -3,6 +3,9 @@ package com.m57.hermescontrol.notification
 import com.m57.hermescontrol.data.ws.ApprovalKind
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.parseApprovalKindFields
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** What a background request notification asks the user to do. */
 internal enum class RequestNoticeKind {
@@ -34,6 +37,12 @@ internal data class RequestNotice(
     val canDeny: Boolean,
     /** Folder/site requests get their own title and an Allow action. */
     val approvalKind: ApprovalKind = ApprovalKind.COMMAND,
+    /** Exact command for command approvals. Null for folder/site and non-approval kinds. */
+    val command: String? = null,
+    val description: String? = null,
+    val label: String? = null,
+    val access: String? = null,
+    val risk: String? = null,
 ) {
     /** Stable identity: one notification and one dedupe slot per request. */
     val key: String
@@ -65,20 +74,23 @@ internal fun requestNoticeFor(
             // Malformed folder/site requests get no notification (the chat answers them with an error).
             val kindFields = parseApprovalKindFields(params) ?: return null
             val (once, deny) = approvalChoices((params["choices"] as? List<*>)?.filterIsInstance<String>())
+            val command = (params["command"] as? String)?.takeIf { it.isNotBlank() }
+            val description = (params["description"] as? String)?.takeIf { it.isNotBlank() }
             RequestNotice(
                 kind = RequestNoticeKind.APPROVAL,
                 serverRequestId = request.id,
                 legacyRequestId = params["request_id"] as? String,
                 sessionId = sessionId,
                 scopeId = scopeId,
-                preview =
-                    kindFields.path
-                        ?: kindFields.host
-                        ?: (params["description"] as? String)?.takeIf { it.isNotBlank() }
-                        ?: (params["command"] as? String)?.takeIf { it.isNotBlank() },
+                preview = kindFields.path ?: kindFields.host ?: description ?: command,
                 canApproveOnce = once,
                 canDeny = deny,
                 approvalKind = kindFields.kind,
+                command = command,
+                description = description,
+                label = kindFields.label,
+                access = kindFields.access,
+                risk = kindFields.risk,
             )
         }
 
@@ -137,6 +149,11 @@ internal fun requestNoticeFor(
         canApproveOnce = once,
         canDeny = deny,
         approvalKind = event.kind,
+        command = event.command?.takeIf { it.isNotBlank() },
+        description = event.description?.takeIf { it.isNotBlank() },
+        label = event.label,
+        access = event.access,
+        risk = event.risk,
     )
 }
 
@@ -156,6 +173,14 @@ internal class PendingRequestNotices(
     private val open = LinkedHashMap<String, Entry>()
     private val closed = LinkedHashSet<String>()
     private val closedServerIds = LinkedHashSet<Pair<String?, String>>()
+    private val _snapshot = MutableStateFlow<List<RequestNotice>>(emptyList())
+
+    /** Open notices in arrival order; replays never duplicate or reorder a row. */
+    val snapshot: StateFlow<List<RequestNotice>> = _snapshot.asStateFlow()
+
+    private fun publish() {
+        _snapshot.value = open.values.map { it.notice }
+    }
 
     /** Returns true when the notice is new and should alert. */
     @Synchronized
@@ -178,6 +203,7 @@ internal class PendingRequestNotices(
             return false
         }
         open[key] = Entry(notice, connectionGeneration)
+        publish()
         return true
     }
 
@@ -198,6 +224,7 @@ internal class PendingRequestNotices(
         val entry = open.remove(key)
         closed.add(key)
         while (closed.size > maxClosed) closed.remove(closed.first())
+        publish()
         return entry?.notice
     }
 
@@ -225,6 +252,22 @@ internal class PendingRequestNotices(
     fun clearOpen(): List<RequestNotice> {
         val notices = open.values.map { it.notice }
         open.clear()
+        publish()
         return notices
+    }
+
+    /** Close every open notice bound to a reclaimed runtime session. */
+    @Synchronized
+    fun closeForSession(
+        runtimeSessionId: String,
+        scopeId: String? = null,
+    ): List<RequestNotice> {
+        val keys =
+            open.entries
+                .filter { (_, entry) ->
+                    entry.notice.sessionId == runtimeSessionId &&
+                        (scopeId == null || entry.notice.scopeId == scopeId)
+                }.map { it.key }
+        return keys.mapNotNull { close(it) }
     }
 }

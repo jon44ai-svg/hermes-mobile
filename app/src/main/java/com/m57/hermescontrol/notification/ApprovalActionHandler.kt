@@ -238,6 +238,7 @@ internal object ApprovalActionHandler {
             }
             notices.close(key)
             RequestNoticeCoordinator.revokeActionsForKey(key)
+            RequestNoticeCoordinator.publishAnswered(requestId)
             return ApprovalActionOutcome.RESOLVED
         } finally {
             responding.remove(key)
