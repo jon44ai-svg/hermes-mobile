@@ -93,6 +93,8 @@ class DeckViewModelTest {
         description = "Remove build output",
     )
 
+    private fun noticeKey(id: String) = "srv:scope-a:$id"
+
     private fun viewModel(live: SessionLiveStatusSource = FakeLive()) =
         DeckViewModel(
             pending = pending,
@@ -142,7 +144,7 @@ class DeckViewModelTest {
         )
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("srq-2" to "once"), pending.decisions)
+        assertEquals(listOf(noticeKey("srq-2") to "once"), pending.decisions)
         assertTrue(
             vm.uiState.value.approvals
                 .isEmpty(),
@@ -164,7 +166,7 @@ class DeckViewModelTest {
         )
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("srq-3" to "deny"), pending.decisions)
+        assertEquals(listOf(noticeKey("srq-3") to "deny"), pending.decisions)
         assertEquals(1, vm.uiState.value.approvals.size)
         assertEquals(DeckNotice.NotSent, vm.uiState.value.notice)
     }
@@ -181,7 +183,7 @@ class DeckViewModelTest {
         vm.confirmBulk()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("srq-a" to "once", "srq-b" to "once"), pending.decisions)
+        assertEquals(listOf(noticeKey("srq-a") to "once", noticeKey("srq-b") to "once"), pending.decisions)
         assertEquals(1, vm.uiState.value.approvals.size)
         assertEquals(DeckNotice.NotSent, vm.uiState.value.notice)
     }
