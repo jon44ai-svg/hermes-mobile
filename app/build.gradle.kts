@@ -9,6 +9,11 @@ plugins {
 }
 
 val playDistribution = providers.gradleProperty("playDistribution").map(String::toBooleanStrict).orElse(false).get()
+val updateRepo = providers.gradleProperty("updateRepo").orElse("Hy4ri/hermes-mobile").get()
+val ciApkUpdates = providers.gradleProperty("ciApkUpdates").map(String::toBooleanStrict).orElse(false).get()
+require(Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").matches(updateRepo)) {
+    "updateRepo must be a GitHub owner/name pair, got: $updateRepo"
+}
 
 android {
     namespace = "com.m57.hermescontrol"
@@ -48,6 +53,8 @@ android {
                 commandLine("git", "rev-parse", "HEAD")
             }.standardOutput.asText.get().trim().take(7)
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("boolean", "CI_APK_UPDATES", ciApkUpdates.toString())
         buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
     }
 
@@ -67,8 +74,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
-
+            // CI branch builds pass their own -PversionName; only local debug
+            // builds keep the -dev suffix so the published version matches APK metadata.
+            if (!providers.gradleProperty("versionName").isPresent) {
+                versionNameSuffix = "-dev"
+            }
         }
 
         release {

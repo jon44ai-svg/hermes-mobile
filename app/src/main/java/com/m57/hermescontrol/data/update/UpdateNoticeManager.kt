@@ -35,9 +35,10 @@ object UpdateNoticeManager {
     /**
      * Release-only feature (issue #890): the launch check and chat banner are
      * disabled in debug builds (BuildConfig.DEBUG) so daily dev builds never
-     * hit the GitHub API or nag about updates. Tests flip this to true.
+     * hit the GitHub API or nag about updates. Fork CI builds opt in explicitly
+     * because their debug APK is the distributable.
      */
-    var enabled: Boolean = !BuildConfig.DEBUG
+    var enabled: Boolean = !BuildConfig.DEBUG || BuildConfig.CI_APK_UPDATES
         internal set
 
     /** Avoid duplicate foreground checks in one process; a cold launch always rechecks. */
@@ -51,6 +52,8 @@ object UpdateNoticeManager {
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         now: Long = System.currentTimeMillis(),
         force: Boolean = false,
+        currentVersionCode: Int = BuildConfig.VERSION_CODE,
+        ciBuilds: Boolean = BuildConfig.CI_APK_UPDATES,
     ) {
         if (!enabled && !force) return
         synchronized(checkLock) {
@@ -71,14 +74,25 @@ object UpdateNoticeManager {
                     var successful = false
                     var failed = false
                     try {
-                        val info = checker.fetchLatestRelease(includeReleaseCandidates)
+                        val info =
+                            if (ciBuilds) {
+                                checker.fetchLatestCiBuild()
+                            } else {
+                                checker.fetchLatestRelease(includeReleaseCandidates)
+                            }
                         val apk = info?.apkAsset
+                        val isNewer =
+                            if (ciBuilds) {
+                                (info?.ciVersionCode ?: 0) > currentVersionCode
+                            } else {
+                                info != null && isNewerVersion(info.tagName, currentVersion)
+                            }
                         val state =
                             if (info == null) {
                                 AppUpdateState.Error(NO_RELEASE_ERROR, isCheckError = true)
                             } else if (apk == null) {
                                 AppUpdateState.Error(NO_APK_ERROR, isCheckError = true)
-                            } else if (isNewerVersion(info.tagName, currentVersion)) {
+                            } else if (isNewer) {
                                 AppUpdateState.UpdateAvailable(
                                     latestTag = info.tagName,
                                     apkUrl = apk.browserDownloadUrl,

@@ -52,6 +52,14 @@ class AppUpdateCheckerTest {
     }
 
     @Test
+    fun isNewerVersion_ciBuildNumbersCompareNumerically() {
+        assertTrue(isNewerVersion("4.6.0-ci.100", "4.6.0-ci.99"))
+        assertTrue(isNewerVersion("4.6.0-ci.101", "4.6.0-ci.100"))
+        assertFalse(isNewerVersion("4.6.0-ci.100", "4.6.0-ci.100"))
+        assertTrue(isNewerVersion("4.6.0-ci.1", "1.0-dev"))
+    }
+
+    @Test
     fun isNewerVersion_rejectsMalformedVersionsOnEitherSide() {
         listOf("garbage", "1..25", "1.25-", "1.25+", "1.25_rc.1", "1.25!", "99999999999999999999").forEach {
             assertFalse(it, isNewerVersion(it, "1.25"))

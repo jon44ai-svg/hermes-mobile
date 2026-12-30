@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.update
 
+import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.data.remote.OkHttpProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,6 +33,8 @@ data class UpdateInfo(
     val draft: Boolean = false,
     val prerelease: Boolean = false,
     val assets: List<Asset> = emptyList(),
+    /** Android versionCode from a CI build manifest; null for GitHub releases. */
+    val ciVersionCode: Int? = null,
 ) {
     @Serializable
     data class Asset(
@@ -44,6 +47,18 @@ data class UpdateInfo(
     val apkAsset: Asset?
         get() = assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
 }
+
+/** The rolling release that carries the newest branch debug APK from the fork CI. */
+@Serializable
+data class CiBuildManifest(
+    val branch: String = "",
+    val sha: String = "",
+    val versionName: String = "",
+    val versionCode: Int = 0,
+    val runId: Long = 0L,
+    val runNumber: Int = 0,
+    val publishedAt: String = "",
+)
 
 /** Strip a leading 'v' from a release tag ("v1.21.0" → "1.21.0"). */
 fun normalizedVersion(tag: String): String = tag.trim().removePrefix("v")
@@ -167,7 +182,7 @@ fun isReleaseCandidateVersion(tag: String): Boolean =
  */
 open class AppUpdateChecker(
     private val client: OkHttpClient = OkHttpProvider.external,
-    private val apiBaseUrl: String = "https://api.github.com/repos/Hy4ri/hermes-mobile",
+    private val apiBaseUrl: String = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}",
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val metadataTtlMs: Long = 60_000L,
 ) {
@@ -228,6 +243,37 @@ open class AppUpdateChecker(
     /** Release metadata for an exact [tag] (e.g. "v1.31.0"); null when GitHub has no such release. */
     open suspend fun fetchReleaseByTag(tag: String): UpdateInfo? =
         withContext(Dispatchers.IO) { fetchSingleRelease("$apiBaseUrl/releases/tags/$tag") }
+
+    /**
+     * The newest branch build published by the fork CI as the rolling
+     * `ci-latest` prerelease. The release body is a [CiBuildManifest]; the
+     * returned [UpdateInfo] carries its versionName/tag and versionCode so the
+     * caller can compare against the installed APK.
+     *
+     * Null when no branch build has been published yet (404). Throws
+     * [IOException] when the release exists but its manifest is unusable.
+     */
+    open suspend fun fetchLatestCiBuild(): UpdateInfo? =
+        withContext(Dispatchers.IO) {
+            val release =
+                fetchSingleRelease("$apiBaseUrl/releases/tags/$CI_LATEST_TAG")
+                    ?: return@withContext null
+            val manifest =
+                parseCiBuildManifest(release.body)
+                    ?: throw IOException("GitHub returned malformed CI build metadata")
+            if (manifest.branch.isBlank() ||
+                manifest.sha.isBlank() ||
+                manifest.versionName.isBlank() ||
+                manifest.versionCode <= 0
+            ) {
+                throw IOException("GitHub returned incomplete CI build metadata")
+            }
+            release.copy(
+                tagName = manifest.versionName,
+                body = "CI build of ${manifest.branch} at ${manifest.sha}",
+                ciVersionCode = manifest.versionCode,
+            )
+        }
 
     private suspend fun executeScan(includeReleaseCandidates: Boolean): UpdateInfo? {
         val latest = fetchSingleRelease("$apiBaseUrl/releases/latest")
@@ -605,6 +651,7 @@ open class AppUpdateChecker(
         const val DEFAULT_BUFFER_SIZE = 8192
         const val HTTP_NOT_FOUND = 404
         const val HTTP_NOT_MODIFIED = 304
+        const val CI_LATEST_TAG = "ci-latest"
 
         const val RELEASE_LIST_PAGE_SIZE = 100
         val NEXT_LINK = Regex("<([^>]+)>;\\s*rel=\"next\"")
@@ -622,4 +669,10 @@ fun parseUpdateInfo(json: String): UpdateInfo? =
 fun parseReleaseList(json: String): List<UpdateInfo>? =
     runCatching {
         OkHttpProvider.json.decodeFromString<List<UpdateInfo>>(json)
+    }.getOrNull()
+
+/** Parse the rolling CI release's JSON body into [CiBuildManifest], or null. */
+fun parseCiBuildManifest(json: String): CiBuildManifest? =
+    runCatching {
+        OkHttpProvider.json.decodeFromString<CiBuildManifest>(json)
     }.getOrNull()

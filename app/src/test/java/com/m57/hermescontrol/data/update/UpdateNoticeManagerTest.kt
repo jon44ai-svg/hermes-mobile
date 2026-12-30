@@ -269,4 +269,84 @@ class UpdateNoticeManagerTest {
         )
         assertEquals("v1.23.0", UpdateNoticeManager.noticeTag(currentVersion))
     }
+
+    // ── Fork CI branch builds ───────────────────────────────────────────
+
+    private fun ciUpdateInfo(versionCode: Int): UpdateInfo =
+        UpdateInfo(
+            tagName = "4.6.0-ci.$versionCode",
+            body = "CI build of feat/ci-apk-auto-updates at a692dcea",
+            ciVersionCode = 100000 + versionCode,
+            assets =
+                listOf(
+                    UpdateInfo.Asset(
+                        name = "hermes-mobile-ci.apk",
+                        size = 12345678L,
+                        browserDownloadUrl = "https://example.com/hermes-mobile-ci.apk",
+                    ),
+                ),
+        )
+
+    @Test
+    fun checkOnLaunch_ciBuildUsesVersionCodeAndPublishesUpdate() {
+        runTest {
+            val checker = mockk<AppUpdateChecker>()
+            coEvery { checker.fetchLatestCiBuild() } returns ciUpdateInfo(versionCode = 101)
+
+            UpdateNoticeManager.checkOnLaunch(
+                checker,
+                "4.6.0-ci.100",
+                testDispatcher,
+                currentVersionCode = 100100,
+                ciBuilds = true,
+            )
+            advanceUntilIdle()
+
+            val state = AppUpdateCache.state.value
+            assertTrue(state is AppUpdateState.UpdateAvailable)
+            assertEquals("4.6.0-ci.101", (state as AppUpdateState.UpdateAvailable).latestTag)
+            assertEquals("https://example.com/hermes-mobile-ci.apk", state.apkUrl)
+            assertEquals("4.6.0-ci.101", UpdateNoticeManager.noticeTag("4.6.0-ci.100"))
+            coVerify(exactly = 0) { checker.fetchLatestRelease(any()) }
+        }
+    }
+
+    @Test
+    fun checkOnLaunch_ciBuildWithSameVersionCodeStaysUpToDate() {
+        runTest {
+            val checker = mockk<AppUpdateChecker>()
+            coEvery { checker.fetchLatestCiBuild() } returns ciUpdateInfo(versionCode = 100)
+
+            UpdateNoticeManager.checkOnLaunch(
+                checker,
+                "4.6.0-ci.100",
+                testDispatcher,
+                currentVersionCode = 100100,
+                ciBuilds = true,
+            )
+            advanceUntilIdle()
+
+            assertEquals(AppUpdateState.UpToDate("4.6.0-ci.100"), AppUpdateCache.state.value)
+            coVerify(exactly = 0) { checker.fetchLatestRelease(any()) }
+        }
+    }
+
+    @Test
+    fun checkOnLaunch_ciBuildOlderThanInstalledStaysUpToDate() {
+        runTest {
+            val checker = mockk<AppUpdateChecker>()
+            coEvery { checker.fetchLatestCiBuild() } returns ciUpdateInfo(versionCode = 99)
+
+            UpdateNoticeManager.checkOnLaunch(
+                checker,
+                "4.6.0-ci.100",
+                testDispatcher,
+                currentVersionCode = 100100,
+                ciBuilds = true,
+            )
+            advanceUntilIdle()
+
+            assertEquals(AppUpdateState.UpToDate("4.6.0-ci.99"), AppUpdateCache.state.value)
+        }
+    }
 }
