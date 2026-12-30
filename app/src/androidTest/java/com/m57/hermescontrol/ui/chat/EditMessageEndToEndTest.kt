@@ -3,6 +3,7 @@ package com.m57.hermescontrol.ui.chat
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -106,7 +107,9 @@ class EditMessageEndToEndTest {
 
         composeTestRule.onNodeWithContentDescription("Edit message").assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Save & rerun").assertIsDisplayed()
-        composeTestRule.onNode(hasSetTextAction()).performTextReplacement("edited question")
+        // The chat composer is also a text field; the sheet's editor is the one prefilled with the message.
+        composeTestRule.onNode(hasSetTextAction() and hasText("original question"), useUnmergedTree = false)
+            .performTextReplacement("edited question")
         composeTestRule.onNodeWithText("Save & rerun").performClick()
         composeTestRule.waitForIdle()
 
