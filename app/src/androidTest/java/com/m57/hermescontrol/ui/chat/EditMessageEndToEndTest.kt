@@ -108,7 +108,8 @@ class EditMessageEndToEndTest {
         composeTestRule.onNodeWithContentDescription("Edit message").assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Save & rerun").assertIsDisplayed()
         // The chat composer is also a text field; the sheet's editor is the one prefilled with the message.
-        composeTestRule.onNode(hasSetTextAction() and hasText("original question"), useUnmergedTree = false)
+        composeTestRule
+            .onNode(hasSetTextAction() and hasText("original question"), useUnmergedTree = false)
             .performTextReplacement("edited question")
         composeTestRule.onNodeWithText("Save & rerun").performClick()
         composeTestRule.waitForIdle()
