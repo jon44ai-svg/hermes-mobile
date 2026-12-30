@@ -1,6 +1,7 @@
 # Plan — Deck: one triage screen for agents, chats and approvals
 
-Status: **proposed — awaiting approval. No feature code exists yet.**
+Status: **implemented — pending PR review and on-device verification.** Shipped in six atomic commits
+on `feat/deck-attention-screen` per the execution runbook below.
 
 > **Execution view:** commands and target code files live in
 > [`deck-execution-runbook.md`](deck-execution-runbook.md) and
