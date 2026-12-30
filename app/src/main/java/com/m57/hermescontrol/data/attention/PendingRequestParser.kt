@@ -2,6 +2,13 @@ package com.m57.hermescontrol.data.attention
 
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.parseApprovalKindFields
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 
 /**
  * Convert a backend approval map (snake_case, from `approval.pending` or
@@ -12,16 +19,14 @@ internal fun parseApprovalMap(
     map: Map<*, *>,
     sessionId: String?,
 ): WsEvent.ApprovalRequest? {
-    val kindFields = parseApprovalKindFields(map) ?: return null
+    val fields = plainValues(map)
+    val kindFields = parseApprovalKindFields(fields) ?: return null
 
-    @Suppress("UNCHECKED_CAST")
-    val patternKeys = (map["pattern_keys"] as? List<*>)?.filterIsInstance<String>()
-
-    @Suppress("UNCHECKED_CAST")
-    val rawChoices = (map["choices"] as? List<*>)?.filterIsInstance<String>()
-    val allowPermanent = map["allow_permanent"] as? Boolean
-    val allowSession = map["allow_session"] as? Boolean
-    val smartDenied = map["smart_denied"] as? Boolean
+    val patternKeys = (fields["pattern_keys"] as? List<*>)?.filterIsInstance<String>()
+    val rawChoices = (fields["choices"] as? List<*>)?.filterIsInstance<String>()
+    val allowPermanent = fields["allow_permanent"] as? Boolean
+    val allowSession = fields["allow_session"] as? Boolean
+    val smartDenied = fields["smart_denied"] as? Boolean
     val choices =
         rawChoices ?: run {
             if (smartDenied == true) {
@@ -38,11 +43,11 @@ internal fun parseApprovalMap(
             }
         }
     return WsEvent.ApprovalRequest(
-        command = map["command"] as? String,
-        description = map["description"] as? String,
+        command = fields["command"] as? String,
+        description = fields["description"] as? String,
         patternKeys = patternKeys,
         sessionId = sessionId,
-        requestId = (map["request_id"] as? String) ?: (map["prompt_id"] as? String),
+        requestId = (fields["request_id"] as? String) ?: (fields["prompt_id"] as? String),
         serverRequestId = null,
         choices = choices,
         allowPermanent = allowPermanent,
@@ -55,3 +60,25 @@ internal fun parseApprovalMap(
         risk = kindFields.risk,
     )
 }
+
+/**
+ * Backend JSON arrives as a decoded Kotlin map on the live event path and as a
+ * `JsonObject` map on the `approval.pending` replay path. Unwrap the JSON values
+ * so both paths read the same strings, booleans and lists.
+ */
+private fun plainValues(map: Map<*, *>): Map<String, Any?> =
+    map.entries.associate { (key, value) -> key.toString() to unwrapJson(value) }
+
+private fun unwrapJson(value: Any?): Any? =
+    when (value) {
+        is JsonPrimitive ->
+            if (value.isString) {
+                value.contentOrNull
+            } else {
+                value.booleanOrNull ?: value.longOrNull ?: value.doubleOrNull ?: value.contentOrNull
+            }
+
+        is JsonArray -> value.map(::unwrapJson)
+        is JsonObject -> value.mapValues { (_, item) -> unwrapJson(item) }
+        else -> value
+    }

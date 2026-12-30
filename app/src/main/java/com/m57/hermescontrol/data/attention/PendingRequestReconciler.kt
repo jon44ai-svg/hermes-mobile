@@ -43,8 +43,9 @@ internal object PendingRequestReconciler {
                     return@forEach
                 }
             approvalsFrom(raw).forEach { entry ->
-                if (entry["request_id"] == null && entry["prompt_id"] == null) return@forEach
                 val event: WsEvent.ApprovalRequest = parseApprovalMap(entry, sessionId) ?: return@forEach
+                // Without a request identity an answer could hit the wrong prompt.
+                if (event.requestId == null) return@forEach
                 requestNoticeFor(event, scope)?.let { notices.register(it, generation) }
             }
         }
