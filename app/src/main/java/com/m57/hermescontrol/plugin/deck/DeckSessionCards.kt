@@ -11,10 +11,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.SessionLiveStatus
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.ui.common.ExpressiveIconButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 @Composable
@@ -75,7 +75,7 @@ internal fun SessionCard(
                     }
                 }
                 if (row.subagents + row.background > 0) {
-                    IconButton(onClick = onToggleExpand) {
+                    ExpressiveIconButton(onClick = onToggleExpand) {
                         Icon(
                             imageVector = if (row.expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                             contentDescription =
@@ -91,7 +91,7 @@ internal fun SessionCard(
                 }
                 if (row.canStop) {
                     var menu by remember { mutableStateOf(false) }
-                    IconButton(onClick = { menu = true }) {
+                    ExpressiveIconButton(onClick = { menu = true }) {
                         Icon(
                             imageVector = Icons.Filled.MoreVert,
                             contentDescription = stringResource(R.string.plugin_deck_more_actions),
