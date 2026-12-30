@@ -44,7 +44,18 @@ jobs:
           sparse-checkout: |
             .github
 
+      - name: Check that the base branch has the bot script
+        id: bot-script
+        run: |
+          if [ -f .github/scripts/pr_bot.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::pr_bot.py is not on the base branch yet; skipping PR Bot triage."
+          fi
+
       - name: Ensure labeler labels exist
+        if: steps.bot-script.outputs.present == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-
@@ -60,6 +71,7 @@ jobs:
           sync-labels: false
 
       - name: Template, conflicts and summary comment
+        if: steps.bot-script.outputs.present == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
