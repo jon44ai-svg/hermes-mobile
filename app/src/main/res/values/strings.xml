@@ -2802,6 +2802,11 @@
     <string name="plugin_deck_agents_hide">Hide agents</string>
     <string name="plugin_deck_agents_unavailable">Agents not available on this gateway</string>
     <string name="plugin_deck_agent_fallback">Subagent %1$s</string>
+    <string name="plugin_deck_more_actions">More actions</string>
+    <string name="plugin_deck_stop_turn">Stop turn</string>
+    <string name="plugin_deck_stop_title">Stop the running turn?</string>
+    <string name="plugin_deck_stop_body">This stops %1$s. Work already done stays in the chat.</string>
+    <string name="plugin_deck_stop_confirm">Stop turn</string>
     <string name="plugin_deck_finished_done">Finished</string>
     <string name="plugin_deck_finished_failed">Failed</string>
     <string name="plugin_deck_bulk_title_allow">Allow these requests once?</string>
@@ -2816,4 +2821,6 @@
     <string name="plugin_deck_notice_not_sent">Not sent — check the connection</string>
     <string name="plugin_deck_notice_refused">Can\'t answer that right now</string>
     <string name="plugin_deck_notice_bulk">%1$d answered, %2$d still waiting</string>
+    <string name="plugin_deck_notice_stopped">Stop requested</string>
+    <string name="plugin_deck_notice_stop_failed">Couldn\'t stop that turn</string>
 </resources>

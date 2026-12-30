@@ -65,3 +65,29 @@ internal fun DeckBulkDialog(
         },
     )
 }
+
+@Composable
+internal fun DeckStopDialog(
+    row: DeckSessionRow,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    com.m57.hermescontrol.applock.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plugin_deck_stop_title)) },
+        text = {
+            Text(
+                stringResource(
+                    R.string.plugin_deck_stop_body,
+                    row.title ?: stringResource(R.string.plugin_deck_unknown_session, row.storedSessionId.take(8)),
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.plugin_deck_stop_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}

@@ -32,6 +32,7 @@ import org.junit.Test
 class DeckViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val pending = FakePending()
+    private val interrupts = mutableListOf<String>()
 
     private class FakePending : PendingRequestSource {
         val state = MutableStateFlow<List<RequestNotice>>(emptyList())
@@ -98,6 +99,10 @@ class DeckViewModelTest {
             liveSource = live,
             listSubagents = { null },
             loadRecentSessions = { emptyList() },
+            interruptTurn = { id ->
+                interrupts += id
+                true
+            },
             reconcile = {},
             marksFlow = MutableStateFlow(emptyMap()),
             scopeKey = { "scope-key" },
@@ -179,5 +184,29 @@ class DeckViewModelTest {
         assertEquals(listOf("srq-a" to "once", "srq-b" to "once"), pending.decisions)
         assertEquals(1, vm.uiState.value.approvals.size)
         assertEquals(DeckNotice.NotSent, vm.uiState.value.notice)
+    }
+
+    @Test
+    fun `stop turn requires confirmation and interrupts the runtime id`() {
+        val snapshot =
+            LiveSessionSnapshot(
+                statusByStoredId = mapOf("stored-1" to SessionLiveStatus.WORKING),
+                storedIdByRuntimeId = mapOf("rt-1" to "stored-1"),
+                sessionsByStoredId = mapOf("stored-1" to ActiveSessionSummary(runtimeId = "rt-1", title = "Run tests")),
+            )
+        val vm = viewModel(FakeLive(snapshot))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val row =
+            vm.uiState.value.working
+                .single()
+        assertTrue(row.canStop)
+        vm.askStop(row)
+        assertTrue(interrupts.isEmpty())
+        vm.confirmStop()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("rt-1"), interrupts)
+        assertEquals(DeckNotice.Stopped, vm.uiState.value.notice)
     }
 }

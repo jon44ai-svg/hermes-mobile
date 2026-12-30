@@ -99,6 +99,13 @@ internal fun DeckScreen(scope: PluginScreenScope) {
                 onDismiss = viewModel::dismissBulk,
             )
         }
+        state.confirmingStop?.let { row ->
+            DeckStopDialog(
+                row = row,
+                onConfirm = viewModel::confirmStop,
+                onDismiss = viewModel::dismissStop,
+            )
+        }
     }
 }
 
@@ -176,6 +183,7 @@ private fun DeckList(
                     row = row,
                     onOpen = { viewModel.openChat(row.storedSessionId) },
                     onToggleExpand = { viewModel.toggleExpand(row) },
+                    onStop = { viewModel.askStop(row) },
                 )
             }
         }
@@ -199,4 +207,6 @@ private fun deckNoticeText(notice: DeckNotice): String =
         DeckNotice.NotSent -> stringResource(R.string.plugin_deck_notice_not_sent)
         DeckNotice.Refused -> stringResource(R.string.plugin_deck_notice_refused)
         is DeckNotice.Bulk -> stringResource(R.string.plugin_deck_notice_bulk, notice.done, notice.left)
+        DeckNotice.Stopped -> stringResource(R.string.plugin_deck_notice_stopped)
+        DeckNotice.StopFailed -> stringResource(R.string.plugin_deck_notice_stop_failed)
     }

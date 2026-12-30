@@ -93,6 +93,7 @@ internal fun liveRows(
                 expanded = storedId in expanded,
                 agentRows = agentRows[storedId].orEmpty(),
                 agentsUnavailable = storedId in agentsUnavailable,
+                canStop = status == SessionLiveStatus.WORKING && runtimeId != null,
             )
         }.sortedWith(compareBy<DeckSessionRow> { urgency(it.status) }.thenBy { it.title.orEmpty() })
 

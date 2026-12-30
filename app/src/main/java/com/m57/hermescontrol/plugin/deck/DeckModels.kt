@@ -20,6 +20,10 @@ internal sealed interface DeckNotice {
         val left: Int,
         val allow: Boolean,
     ) : DeckNotice
+
+    data object Stopped : DeckNotice
+
+    data object StopFailed : DeckNotice
 }
 
 internal data class DeckBulk(
@@ -68,6 +72,7 @@ internal data class DeckSessionRow(
     val expanded: Boolean,
     val agentRows: List<DeckSubagentRow> = emptyList(),
     val agentsUnavailable: Boolean = false,
+    val canStop: Boolean = false,
 )
 
 internal data class DeckFinishedRow(
@@ -86,5 +91,6 @@ internal data class DeckUiState(
     val finished: List<DeckFinishedRow> = emptyList(),
     val inFlight: Set<String> = emptySet(),
     val confirmingBulk: DeckBulk? = null,
+    val confirmingStop: DeckSessionRow? = null,
     val notice: DeckNotice? = null,
 )

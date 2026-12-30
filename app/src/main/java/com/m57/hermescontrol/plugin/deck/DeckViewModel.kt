@@ -18,9 +18,12 @@ import com.m57.hermescontrol.data.session.SessionAttentionStore
 import com.m57.hermescontrol.data.session.sessionAttentionScopeKey
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesSessionLiveStatusSource
+import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.SessionLiveStatusSource
 import com.m57.hermescontrol.data.ws.SubagentRepository
 import com.m57.hermescontrol.data.ws.WsEvent
+import com.m57.hermescontrol.data.ws.contract.RpcMethods
+import com.m57.hermescontrol.data.ws.contract.SessionInterruptParams
 import com.m57.hermescontrol.notification.ApprovalActionOutcome
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.ui.sessions.SessionLiveStatusReducer
@@ -40,6 +43,7 @@ internal class DeckViewModel(
     private val liveSource: SessionLiveStatusSource = HermesSessionLiveStatusSource(),
     private val listSubagents: suspend (String) -> SubagentListResponse? = SubagentRepository::listSubagents,
     private val loadRecentSessions: suspend () -> List<SessionInfo> = ::recentSessions,
+    private val interruptTurn: (String) -> Boolean = ::interruptSession,
     private val reconcile: suspend (List<String>) -> Unit = { ids -> PendingRequestReconciler.reconcile(ids) },
     private val marksFlow: StateFlow<Map<String, Map<String, SessionLiveStatus>>> = SessionAttentionStore.marks,
     private val scopeKey: () -> String? = { sessionAttentionScopeKey(AuthManager.currentDataScope()) },
@@ -296,6 +300,20 @@ internal class DeckViewModel(
         }
     }
 
+    fun askStop(row: DeckSessionRow) {
+        if (row.canStop) _uiState.update { it.copy(confirmingStop = row) }
+    }
+
+    fun dismissStop() = _uiState.update { it.copy(confirmingStop = null) }
+
+    fun confirmStop() {
+        val row = _uiState.value.confirmingStop ?: return
+        _uiState.update { it.copy(confirmingStop = null) }
+        val runtimeId = row.runtimeId ?: return
+        val sent = interruptTurn(runtimeId)
+        _uiState.update { it.copy(notice = if (sent) DeckNotice.Stopped else DeckNotice.StopFailed) }
+    }
+
     fun openChat(storedSessionId: String?) {
         if (storedSessionId != null) NavigationController.openChatSession(storedSessionId)
     }
@@ -309,3 +327,9 @@ private suspend fun recentSessions(): List<SessionInfo> =
         .body()
         ?.sessions
         .orEmpty()
+
+private fun interruptSession(runtimeId: String): Boolean =
+    runCatching {
+        HermesWsClient.send(RpcMethods.SESSION_INTERRUPT, SessionInterruptParams(runtimeId))
+        true
+    }.getOrDefault(false)
