@@ -16,6 +16,7 @@ import com.m57.hermescontrol.plugin.PluginRegistry
 import com.m57.hermescontrol.plugin.PluginRewindImpact
 import com.m57.hermescontrol.plugin.PluginRewindOutcome
 import com.m57.hermescontrol.plugin.edit.EditMessagePlugin
+import com.m57.hermescontrol.ui.chat.fullbleed.TranscriptUiState
 import com.m57.hermescontrol.ui.common.HermesUpdateController
 import com.m57.hermescontrol.ui.pet.PetState
 import io.mockk.coEvery
