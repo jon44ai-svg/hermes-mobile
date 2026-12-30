@@ -104,12 +104,16 @@ class EditRealChatFixtureTest {
         assertTrue("markers expected", sessions.any { it.markerKinds.isNotEmpty() })
         assertTrue("compacted rows expected", sessions.any { s -> s.rows.any { it.compacted == 1 } })
         assertTrue("legacy sessions expected", sessions.any { it.runtimeRevision == 0 })
-        // Markers ride as role=user rows: the predicate has to exclude them by display_kind, not role.
+        // Display markers ride on real rows: model switches on user rows, failed turns on assistant
+        // rows, so the predicate has to exclude them by display_kind, not by role.
+        val displayed = sessions.flatMap { it.rows }.filter { it.displayKind != null }
         assertTrue(
-            sessions
-                .flatMap { it.rows }
-                .filter { it.displayKind != null }
-                .all { it.role == "user" },
+            "model switch rows expected",
+            displayed.any { it.displayKind == "model_switch" && it.role == "user" },
+        )
+        assertTrue(
+            "failed turn rows expected",
+            displayed.any { it.displayKind == "failed_turn" && it.role == "assistant" },
         )
     }
 
