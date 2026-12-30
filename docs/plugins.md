@@ -85,6 +85,27 @@ Files screen, which opens files through the base64 `GET /api/files/read` respons
 The screen is subject to the same profile lock as any other plugin screen, and the plugin is
 registered for both debug and release builds by `BuiltInPlugins`.
 
+## Built-in: deck (`deck`)
+
+`DeckPlugin` (`app/src/main/java/com/m57/hermescontrol/plugin/deck/`) adds a **Deck** drawer entry
+with one screen and no slash commands. It shows, in order:
+
+1. **Needs a decision** — open approvals across every session, oldest first, answerable inline with
+   **Allow once** / **Deny** under the same safety rules as the notification action (exact request
+   id, scope and socket generation checks, app lock refusal, `once`/`deny` only, `all=false`), plus
+   clarify and credential prompts that deep-link into their chat. Bulk actions answer only
+   `once`/`deny` behind a confirmation listing every request.
+2. **Working now** — live sessions from `session.active_list` + WS events, `subagent.roster` counts,
+   an expandable `subagent.list` roster, and an overflow **Stop turn** (`session.interrupt`).
+3. **Finished while you were away** — `SessionAttentionStore` DONE/FAILED marks, cleared on open.
+
+Pending rows come from `PendingRequestHub` (`data/attention/`), an app-wide registry separate from
+the notification coordinator (which is cleared whenever the app returns to the foreground). It
+tracks `ServerRequest` and legacy approval events across all sessions and reconciles waiting sessions
+with `approval.pending` on refresh. Answering from the deck closes the matching notification mirror
+and publishes an "answered" signal so open chats retire their cards. The plugin contributes one
+screen, no commands, and is subject to the profile lock like any plugin.
+
 ## Design
 
 ```
