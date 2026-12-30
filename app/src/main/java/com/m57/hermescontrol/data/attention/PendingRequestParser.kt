@@ -69,16 +69,15 @@ internal fun parseApprovalMap(
 private fun plainValues(map: Map<*, *>): Map<String, Any?> =
     map.entries.associate { (key, value) -> key.toString() to unwrapJson(value) }
 
-private fun unwrapJson(value: Any?): Any? =
-    when (value) {
-        is JsonPrimitive ->
-            if (value.isString) {
-                value.contentOrNull
-            } else {
-                value.booleanOrNull ?: value.longOrNull ?: value.doubleOrNull ?: value.contentOrNull
-            }
-
-        is JsonArray -> value.map(::unwrapJson)
-        is JsonObject -> value.mapValues { (_, item) -> unwrapJson(item) }
-        else -> value
+private fun unwrapJson(value: Any?): Any? {
+    if (value is JsonPrimitive) {
+        return if (value.isString) {
+            value.contentOrNull
+        } else {
+            value.booleanOrNull ?: value.longOrNull ?: value.doubleOrNull ?: value.contentOrNull
+        }
     }
+    if (value is JsonArray) return value.map(::unwrapJson)
+    if (value is JsonObject) return value.mapValues { (_, item) -> unwrapJson(item) }
+    return value
+}
