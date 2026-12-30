@@ -163,4 +163,31 @@ class SessionLiveStatusSourceTest {
             val snapshot = source.fetchActiveSessionsSnapshot()
             assertNull(snapshot)
         }
+
+    @Test
+    fun `decodeSnapshot carries session title and source per stored id`() {
+        val payload =
+            mapOf(
+                "sessions" to
+                    listOf(
+                        mapOf(
+                            "id" to "runtime-1",
+                            "session_key" to "stored-1",
+                            "status" to "waiting",
+                            "title" to "Fix the parser",
+                            "source" to "cli",
+                            "last_active" to 1_700_000_000.5,
+                        ),
+                    ),
+            )
+
+        val snapshot = SessionLiveStatusDecoder.decodeSnapshot(payload)
+
+        val summary = snapshot!!.sessionsByStoredId["stored-1"]
+        assertNotNull(summary)
+        assertEquals("runtime-1", summary!!.runtimeId)
+        assertEquals("Fix the parser", summary.title)
+        assertEquals("cli", summary.source)
+        assertEquals(1_700_000_000.5, summary.lastActive!!, 0.0)
+    }
 }

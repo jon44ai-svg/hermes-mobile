@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.model.ActiveSessionSummary
 import com.m57.hermescontrol.data.model.ActiveSessionsResponse
 import com.m57.hermescontrol.data.model.LiveSessionSnapshot
 import com.m57.hermescontrol.data.model.LiveWorkRoster
@@ -53,6 +54,7 @@ object SessionLiveStatusDecoder {
 
         val statusByStoredId = mutableMapOf<String, SessionLiveStatus>()
         val storedIdByRuntimeId = mutableMapOf<String, String>()
+        val sessionsByStoredId = mutableMapOf<String, ActiveSessionSummary>()
 
         for (item in response.sessions) {
             val runtimeId = item.id?.trim()
@@ -61,6 +63,13 @@ object SessionLiveStatusDecoder {
                 continue
             }
             storedIdByRuntimeId[runtimeId] = storedId
+            sessionsByStoredId[storedId] =
+                ActiveSessionSummary(
+                    runtimeId = runtimeId,
+                    title = item.title?.trim()?.takeIf { it.isNotEmpty() },
+                    source = item.source?.trim()?.takeIf { it.isNotEmpty() },
+                    lastActive = item.lastActive,
+                )
             when (item.status?.trim()?.lowercase()) {
                 "working" -> {
                     statusByStoredId[storedId] = SessionLiveStatus.WORKING
@@ -79,6 +88,7 @@ object SessionLiveStatusDecoder {
         return LiveSessionSnapshot(
             statusByStoredId = statusByStoredId,
             storedIdByRuntimeId = storedIdByRuntimeId,
+            sessionsByStoredId = sessionsByStoredId,
         )
     }
 
