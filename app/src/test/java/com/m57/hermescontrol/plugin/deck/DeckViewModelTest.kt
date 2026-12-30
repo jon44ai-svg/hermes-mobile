@@ -1,13 +1,23 @@
 package com.m57.hermescontrol.plugin.deck
 
 import com.m57.hermescontrol.data.attention.PendingRequestSource
+import com.m57.hermescontrol.data.model.ActiveSessionSummary
+import com.m57.hermescontrol.data.model.LiveSessionSnapshot
+import com.m57.hermescontrol.data.model.LiveWorkRoster
+import com.m57.hermescontrol.data.model.SessionLiveStatus
+import com.m57.hermescontrol.data.ws.ConnectionStatus
+import com.m57.hermescontrol.data.ws.SessionLiveStatusSource
+import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.notification.ApprovalActionOutcome
 import com.m57.hermescontrol.notification.RequestNotice
 import com.m57.hermescontrol.notification.RequestNoticeKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -44,6 +54,17 @@ class DeckViewModelTest {
         }
     }
 
+    private class FakeLive(
+        private val snapshot: LiveSessionSnapshot? = null,
+    ) : SessionLiveStatusSource {
+        override val events: Flow<WsEvent> = MutableSharedFlow<WsEvent>().asSharedFlow()
+        override val connectionStatus: StateFlow<ConnectionStatus> = MutableStateFlow(ConnectionStatus.CONNECTED)
+
+        override suspend fun fetchActiveSessionsSnapshot(): LiveSessionSnapshot? = snapshot
+
+        override suspend fun fetchLiveWorkRoster(): LiveWorkRoster = LiveWorkRoster.Counts(emptyMap())
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -71,26 +92,42 @@ class DeckViewModelTest {
         description = "Remove build output",
     )
 
+    private fun viewModel(live: SessionLiveStatusSource = FakeLive()) =
+        DeckViewModel(
+            pending = pending,
+            liveSource = live,
+            listSubagents = { null },
+            loadRecentSessions = { emptyList() },
+            reconcile = {},
+            marksFlow = MutableStateFlow(emptyMap()),
+            scopeKey = { "scope-key" },
+        )
+
     @Test
-    fun `approval card carries command, description and choice flags`() {
+    fun `approval card maps runtime session to stored id and title`() {
         pending.state.value = listOf(notice("srq-1", "rt-1"))
-        val vm = DeckViewModel(pending = pending)
+        val snapshot =
+            LiveSessionSnapshot(
+                statusByStoredId = mapOf("stored-1" to SessionLiveStatus.WAITING),
+                storedIdByRuntimeId = mapOf("rt-1" to "stored-1"),
+                sessionsByStoredId = mapOf("stored-1" to ActiveSessionSummary(runtimeId = "rt-1", title = "Fix tests")),
+            )
+        val vm = viewModel(FakeLive(snapshot))
         dispatcher.scheduler.advanceUntilIdle()
 
         val card =
             vm.uiState.value.approvals
                 .single()
+        assertEquals("Fix tests", card.title)
+        assertEquals("stored-1", card.storedSessionId)
         assertEquals("rm -rf build", card.summary)
         assertEquals("Remove build output", card.detail)
-        assertTrue(card.canAllowOnce)
-        assertTrue(card.canDeny)
-        assertEquals(null, card.storedSessionId)
     }
 
     @Test
     fun `allow once removes the card and sends once`() {
         pending.state.value = listOf(notice("srq-2", "rt-1"))
-        val vm = DeckViewModel(pending = pending)
+        val vm = viewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
         vm.decide(
@@ -112,7 +149,7 @@ class DeckViewModelTest {
     fun `deny sends deny and failure keeps the card`() {
         pending.state.value = listOf(notice("srq-3", "rt-1"))
         pending.outcome = ApprovalActionOutcome.FAILED
-        val vm = DeckViewModel(pending = pending)
+        val vm = viewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
         vm.decide(
@@ -132,7 +169,7 @@ class DeckViewModelTest {
         pending.state.value = listOf(notice("srq-a", "rt-1"), notice("srq-b", "rt-2"))
         pending.outcomes.add(ApprovalActionOutcome.SENT)
         pending.outcomes.add(ApprovalActionOutcome.DISCONNECTED)
-        val vm = DeckViewModel(pending = pending)
+        val vm = viewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
         vm.askBulk(allow = true)

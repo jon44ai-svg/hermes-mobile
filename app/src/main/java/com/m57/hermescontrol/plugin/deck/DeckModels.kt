@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.plugin.deck
 
+import com.m57.hermescontrol.data.model.SessionLiveStatus
+
 internal enum class DeckChoice { ALLOW_ONCE, DENY }
 
 internal sealed interface DeckNotice {
@@ -45,9 +47,43 @@ internal data class DeckPromptCard(
     val storedSessionId: String?,
 )
 
+internal data class DeckSubagentRow(
+    val id: String,
+    val goal: String?,
+    val status: String?,
+    val model: String?,
+    val elapsedSeconds: Double?,
+    val lastTool: String?,
+    val toolCount: Int?,
+    val depth: Int?,
+)
+
+internal data class DeckSessionRow(
+    val storedSessionId: String,
+    val runtimeId: String?,
+    val title: String?,
+    val status: SessionLiveStatus,
+    val subagents: Int,
+    val background: Int,
+    val expanded: Boolean,
+    val agentRows: List<DeckSubagentRow> = emptyList(),
+    val agentsUnavailable: Boolean = false,
+)
+
+internal data class DeckFinishedRow(
+    val storedSessionId: String,
+    val title: String?,
+    val failed: Boolean,
+)
+
 internal data class DeckUiState(
+    val loading: Boolean = true,
+    val loadError: Boolean = false,
+    val connected: Boolean = true,
     val approvals: List<DeckApprovalCard> = emptyList(),
     val prompts: List<DeckPromptCard> = emptyList(),
+    val working: List<DeckSessionRow> = emptyList(),
+    val finished: List<DeckFinishedRow> = emptyList(),
     val inFlight: Set<String> = emptySet(),
     val confirmingBulk: DeckBulk? = null,
     val notice: DeckNotice? = null,
