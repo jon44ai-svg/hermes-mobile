@@ -1,0 +1,57 @@
+name: PR-Agent
+
+# Official PR-Agent (The-PR-Agent/pr-agent) review bot, configured per
+# https://docs.pr-agent.ai/installation/github/. It talks to GitHub through its
+# API and never checks out PR code. Same-repo PRs auto-run /review on open and
+# push; repo writers can comment /review, /describe, /ask, etc.
+#
+# The model goes through OpenRouter using the repository secret
+# OPENROUTER_API_KEY (the same key Hermes uses). Add that secret once; while it
+# is missing this job skips cleanly instead of failing.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-agent:
+    name: PR-Agent review
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.sender.type != 'Bot' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+       startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENROUTER__KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+      config.model: "openrouter/openai/gpt-6-luna-pro"
+      config.fallback_models: '["openrouter/deepseek/deepseek-chat"]'
+      config.skip_unchanged_diff: "true"
+      github_action_config.auto_review: "true"
+      github_action_config.auto_describe: "false"
+      github_action_config.auto_improve: "false"
+      github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "synchronize"]'
+    steps:
+      - name: Notice when OPENROUTER_API_KEY is missing
+        if: env.OPENROUTER__KEY == ''
+        run: |
+          echo "::notice::PR-Agent skipped: add the OPENROUTER_API_KEY repository secret to enable reviews."
+      - name: PR-Agent review
+        if: env.OPENROUTER__KEY != ''
+        uses: the-pr-agent/pr-agent@v0.51.0
