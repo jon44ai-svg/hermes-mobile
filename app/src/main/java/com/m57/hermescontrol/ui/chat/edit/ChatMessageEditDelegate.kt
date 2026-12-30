@@ -2,6 +2,7 @@ package com.m57.hermescontrol.ui.chat.edit
 
 import com.m57.hermescontrol.data.ws.JsonRpcError
 import com.m57.hermescontrol.ui.chat.ChatMessage
+import com.m57.hermescontrol.ui.chat.MessageRole
 import com.m57.hermescontrol.ui.chat.positiveRowId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -104,9 +105,10 @@ class ChatMessageEditDelegate(
     fun canEdit(anchor: ChatMessage): Boolean {
         val state = snapshot()
         if (state.runtimeSessionId == null) return false
-        return anchor.durableRowId() != null ||
-            anchor.submissionId != null ||
-            anchor.id in state.pendingSendIds
+        // A user turn is offered the action whether or not its row id has reached the bubble yet:
+        // the row is resolved on commit (durable id, submission id, or a page read). Keying this on a
+        // transient receipt is what made the pencil appear for a second after sending and vanish.
+        return anchor.role == MessageRole.USER && anchor.displayKind == null
     }
 
     suspend fun edit(

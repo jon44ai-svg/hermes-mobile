@@ -186,13 +186,63 @@ class EditDelegateGuardTest {
         }
 
     @Test
-    fun `a message without a durable row id cannot be edited`() {
+    fun `a just-sent bubble stays editable after its receipt is gone`() {
+        // Regression: the action keyed on a transient send receipt and vanished about a second after
+        // sending. Addressability is resolved at commit, so the bubble stays offered.
         val loose = ChatMessage(id = "local-uuid", role = MessageRole.USER, content = "hi")
         val delegate =
             ChatMessageEditDelegate(
                 transport = FakeTransport(),
                 transcript = unusedTranscript(mutableListOf()),
                 snapshot = { EditSnapshot("s", "s", listOf(loose), busy = false) },
+                notice = { it.name },
+            )
+
+        assertTrue(delegate.canEdit(loose))
+    }
+
+    @Test
+    fun `a timeline marker is never editable`() {
+        val marker =
+            ChatMessage(
+                id = "rest-s-5",
+                role = MessageRole.USER,
+                content = "switched model",
+                displayKind = "model_switch",
+            )
+        val delegate =
+            ChatMessageEditDelegate(
+                transport = FakeTransport(),
+                transcript = unusedTranscript(mutableListOf()),
+                snapshot = { EditSnapshot("s", "s", listOf(marker), busy = false) },
+                notice = { it.name },
+            )
+
+        assertFalse(delegate.canEdit(marker))
+    }
+
+    @Test
+    fun `an assistant row is not a rewrite target`() {
+        val reply = ChatMessage(id = "rest-s-6", role = MessageRole.ASSISTANT, content = "sure")
+        val delegate =
+            ChatMessageEditDelegate(
+                transport = FakeTransport(),
+                transcript = unusedTranscript(mutableListOf()),
+                snapshot = { EditSnapshot("s", "s", listOf(reply), busy = false) },
+                notice = { it.name },
+            )
+
+        assertFalse(delegate.canEdit(reply))
+    }
+
+    @Test
+    fun `no live session means no edit`() {
+        val loose = ChatMessage(id = "local-uuid", role = MessageRole.USER, content = "hi")
+        val delegate =
+            ChatMessageEditDelegate(
+                transport = FakeTransport(),
+                transcript = unusedTranscript(mutableListOf()),
+                snapshot = { EditSnapshot("s", runtimeSessionId = null, listOf(loose), busy = false) },
                 notice = { it.name },
             )
 

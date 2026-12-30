@@ -1,0 +1,2189 @@
+{
+ "source": "/opt/data/state.db",
+ "note": "Shape sampled from the local gateway state.db. Message text is replaced by placeholders; ids, roles, display_kind, active/compacted flags and metadata key names are real.",
+ "sessions": [
+  {
+   "kind": "fresh-authority",
+   "description": "recent short desktop/mobile chat",
+   "source": "desktop",
+   "runtime_revision": 11,
+   "message_count": 26,
+   "total_rows": 26,
+   "marker_kinds": [],
+   "rows": [
+    {
+     "id": 10408,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "fresh-authority turn 1"
+    },
+    {
+     "id": 10409,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10410,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10411,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10412,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10413,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10414,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10415,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10416,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10417,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10418,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10419,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "interrupted"
+     ],
+     "text": null
+    },
+    {
+     "id": 10420,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "fresh-authority turn 2"
+    },
+    {
+     "id": 10421,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10422,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10423,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10424,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10425,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10426,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10427,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10428,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "fresh-authority turn 3"
+    },
+    {
+     "id": 10429,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10430,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10431,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 10432,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 10433,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    }
+   ]
+  },
+  {
+   "kind": "markers-and-compaction",
+   "description": "chat with timeline markers and local compaction",
+   "source": "desktop",
+   "runtime_revision": 67,
+   "message_count": 458,
+   "total_rows": 458,
+   "marker_kinds": [
+    "model_switch"
+   ],
+   "rows": [
+    {
+     "id": 9127,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "markers-and-compaction turn 1"
+    },
+    {
+     "id": 9128,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9129,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9130,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9131,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9132,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9133,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9134,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9135,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9136,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9137,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9138,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9139,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9140,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9141,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9142,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9143,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9144,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9145,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9146,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9147,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9148,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9149,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9150,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9151,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9159,
+     "role": "user",
+     "display_kind": "model_switch",
+     "active": 0,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9298,
+     "role": "user",
+     "display_kind": "model_switch",
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9773,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9774,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9775,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9781,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9783,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9787,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9788,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9789,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9790,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9791,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9792,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9797,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9801,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9805,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9806,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9807,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9808,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9809,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9811,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9812,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9815,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9816,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9817,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 9818,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 9822,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    }
+   ]
+  },
+  {
+   "kind": "compacted-history",
+   "description": "chat whose history is mostly compacted rows",
+   "source": "desktop",
+   "runtime_revision": 47,
+   "message_count": 159,
+   "total_rows": 411,
+   "marker_kinds": [
+    "failed_turn",
+    "model_switch"
+   ],
+   "rows": [
+    {
+     "id": 8335,
+     "role": "user",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": "compacted-history turn 1"
+    },
+    {
+     "id": 8338,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8341,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8342,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8343,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8344,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8345,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8346,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8347,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8350,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8351,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8356,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8357,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8360,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8361,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8363,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8364,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8365,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8366,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8367,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8368,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "tool_result_metadata"
+     ],
+     "text": null
+    },
+    {
+     "id": 8369,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8370,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8371,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8372,
+     "role": "tool",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 1,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8618,
+     "role": "user",
+     "display_kind": "model_switch",
+     "active": 0,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8644,
+     "role": "assistant",
+     "display_kind": "failed_turn",
+     "active": 0,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8780,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8781,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "interrupted"
+     ],
+     "text": null
+    },
+    {
+     "id": 8782,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "compacted-history turn 2"
+    },
+    {
+     "id": 8783,
+     "role": "assistant",
+     "display_kind": "failed_turn",
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8784,
+     "role": "user",
+     "display_kind": null,
+     "active": 0,
+     "compacted": 0,
+     "meta_keys": [
+      "_queued_prompt"
+     ],
+     "text": "compacted-history turn 3"
+    },
+    {
+     "id": 8785,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "compacted-history turn 4"
+    },
+    {
+     "id": 8786,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8787,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8788,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8789,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8790,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8791,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8792,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8793,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "tool_result_metadata"
+     ],
+     "text": null
+    },
+    {
+     "id": 8794,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8795,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8796,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 8891,
+     "role": "user",
+     "display_kind": "model_switch",
+     "active": 0,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8892,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "compacted-history turn 5"
+    },
+    {
+     "id": 8893,
+     "role": "assistant",
+     "display_kind": "failed_turn",
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "error",
+      "error_surface"
+     ],
+     "text": null
+    },
+    {
+     "id": 8894,
+     "role": "user",
+     "display_kind": "model_switch",
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8895,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "compacted-history turn 6"
+    },
+    {
+     "id": 8896,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8897,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 8898,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    }
+   ]
+  },
+  {
+   "kind": "subagent-legacy",
+   "description": "subagent session with runtime_revision 0",
+   "source": "subagent",
+   "runtime_revision": 0,
+   "message_count": 126,
+   "total_rows": 126,
+   "marker_kinds": [],
+   "rows": [
+    {
+     "id": 5804,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "subagent-legacy turn 1"
+    },
+    {
+     "id": 5805,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5806,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5807,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5809,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5810,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5811,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5813,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5814,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5815,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5816,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5817,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5818,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5819,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5820,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5821,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5822,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5823,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5824,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5825,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5826,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5828,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5831,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5832,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5833,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5924,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5925,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5926,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5927,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5928,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5929,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5930,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5931,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5932,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5933,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5934,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5935,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5936,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5937,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5938,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5939,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5940,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5941,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5942,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5943,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5945,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5946,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5947,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 5948,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 5952,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    }
+   ]
+  },
+  {
+   "kind": "kanban-legacy",
+   "description": "kanban-sourced session with runtime_revision 0",
+   "source": "kanban",
+   "runtime_revision": 88,
+   "message_count": 36,
+   "total_rows": 36,
+   "marker_kinds": [],
+   "rows": [
+    {
+     "id": 3023,
+     "role": "user",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": "kanban-legacy turn 1"
+    },
+    {
+     "id": 3027,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3028,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3029,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3030,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3031,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3032,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3033,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3034,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3035,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3036,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3037,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3038,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3039,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3040,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3041,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3042,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3043,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3044,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3045,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3046,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3047,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3049,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3050,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3053,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3061,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3062,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3063,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3064,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3069,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3074,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3075,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3076,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3084,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    },
+    {
+     "id": 3085,
+     "role": "tool",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [],
+     "text": null
+    },
+    {
+     "id": 3086,
+     "role": "assistant",
+     "display_kind": null,
+     "active": 1,
+     "compacted": 0,
+     "meta_keys": [
+      "reasoning_tokens"
+     ],
+     "text": null
+    }
+   ]
+  }
+ ]
+}
